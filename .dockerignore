@@ -1,0 +1,8 @@
+node_modules
+.next
+.git
+deploy
+README.md
+*.md
+.env*
+!.env.example

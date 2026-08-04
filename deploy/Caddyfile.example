@@ -1,0 +1,34 @@
+# Example Caddy config for the full stack.
+# Replace example.com with your domain; Caddy provisions TLS automatically.
+
+example.com {
+    encode gzip zstd
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        X-Frame-Options "SAMEORIGIN"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
+        -Server
+    }
+
+    # Backend API
+    @api path /api*
+    handle @api {
+        reverse_proxy anoweb:8080
+    }
+
+    # Uploaded images (written by the backend, served straight from disk)
+    handle_path /image/* {
+        root * /srv/images
+        header Cache-Control "public, max-age=604800"
+        file_server
+    }
+
+    # Everything else → Next.js SSR
+    handle {
+        reverse_proxy anoweb-front:3000
+    }
+}

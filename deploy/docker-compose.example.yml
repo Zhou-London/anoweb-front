@@ -1,0 +1,80 @@
+# Example full-stack deployment: Caddy → (Next.js SSR frontend | Go backend) → MySQL.
+#
+# Copy this file to your runtime directory as docker-compose.yml, adjust the
+# build context paths and domain, create a .env (see .env.example in both
+# repos), then:  docker compose up -d --build
+#
+# Expected runtime directory layout:
+#   docker-compose.yml     this file
+#   .env                   backend runtime config (also read by compose)
+#   Caddyfile              copy of deploy/Caddyfile.example, with your domain
+#   images/                uploaded images (served by Caddy at /image/*)
+#   mysql-data/            MySQL datadir
+#   caddy-data/, caddy-config/   Caddy state (TLS certificates)
+
+services:
+  frontend:
+    container_name: anoweb-front
+    image: anoweb-front:latest
+    build:
+      context: ../anoweb-front # path to this repo
+    environment:
+      API_INTERNAL_ORIGIN: http://anoweb:8080
+      NEXT_PUBLIC_SITE_URL: https://example.com
+    ports:
+      - "127.0.0.1:3000:3000" # host-side debugging only
+    depends_on:
+      - anoweb
+    restart: unless-stopped
+
+  anoweb:
+    container_name: anoweb
+    image: anoweb:latest
+    build:
+      context: ../anoweb # path to the backend repo
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./.env:/app/.env:ro
+      - ./images:/data/images
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  mysql:
+    container_name: anoweb-mysql
+    image: mysql:8.4
+    ports:
+      - "127.0.0.1:3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DBNAME}
+      MYSQL_USER: ${DBUSER}
+      MYSQL_PASSWORD: ${DBPASS}
+    volumes:
+      - ./mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  caddy:
+    container_name: anoweb-caddy
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./images:/srv/images:ro
+      - ./caddy-data:/data
+      - ./caddy-config:/config
+    depends_on:
+      - anoweb
+      - frontend
+    restart: unless-stopped

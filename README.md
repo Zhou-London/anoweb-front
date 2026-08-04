@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# anoweb-front
 
-## Getting Started
+Next.js SSR frontend for the anoweb personal site + community forum. Pairs
+with the Go/Gin backend in the `anoweb` repo.
 
-First, run the development server:
+## Stack
 
-```bash
+- Next.js 16 (App Router, React Server Components, standalone output)
+- React 19, TypeScript, Tailwind CSS v4
+- No client-side data library — server components fetch the backend directly
+  and forward the `session_token` cookie for auth-aware SSR
+
+## Site map
+
+| Route | Description |
+| --- | --- |
+| `/` | Home — owner photo + profile, résumé, interactive skills, projects, recent blogs |
+| `/blog`, `/blog/[id]` | Blog with views + likes |
+| `/forum`, `/forum/[id]`, `/forum/new` | Community discussions, grouped by project |
+| `/projects`, `/projects/[id]` | Portfolio projects with their discussions |
+| `/members` | Community members + site statistics |
+| `/announcements` | Site announcements |
+| `/login`, `/register`, `/verify-email` | Auth (password + Google OAuth) |
+| `/dashboard` | Profile settings, streak, mystery codes |
+| `/admin` | Admin CRUD for all content (requires `is_admin`) |
+
+SEO: per-page metadata, Open Graph, JSON-LD (Person/BlogPosting),
+`/sitemap.xml`, `/robots.txt` — all rendered server-side.
+
+## Development
+
+```sh
+npm install
+cp .env.example .env.local   # point API_INTERNAL_ORIGIN at a running backend
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`next dev` rewrites `/api/*` and `/image/*` to `API_INTERNAL_ORIGIN`, so the
+app works against a locally running backend without CORS.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `API_INTERNAL_ORIGIN` | Backend origin for SSR fetches and dev rewrites | `http://127.0.0.1:8080` |
+| `NEXT_PUBLIC_SITE_URL` | Canonical public URL (metadata, sitemap) | `https://zhouzhouzhang.co.uk` |
 
-## Learn More
+## Deployment (Docker)
 
-To learn more about Next.js, take a look at the following resources:
+The `Dockerfile` builds a standalone production image (`node server.js`,
+port 3000). Deploy behind Caddy together with the backend:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sh
+docker compose up -d --build frontend
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `deploy/docker-compose.example.yml` and `deploy/Caddyfile.example` for a
+complete example stack (Caddy → frontend/backend → MySQL). Caddy routes
+`/api*` to the backend and `/image/*` from disk; everything else goes to the
+Next.js server.
