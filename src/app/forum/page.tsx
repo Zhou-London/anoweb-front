@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tryGet } from "@/lib/api/server";
+import { getSeenId } from "@/lib/seen";
 import type { Post, Project } from "@/lib/api/types";
-import { Badge, Card, EmptyState, LinkButton } from "@/components/ui";
+import { Badge, Card, EmptyState, LinkButton, NewBadge } from "@/components/ui";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
-import { formatDate } from "@/lib/format";
+import { formatDate, newestWithin } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Forum",
@@ -12,17 +13,43 @@ export const metadata: Metadata = {
   alternates: { canonical: "/forum" },
 };
 
+function FilterChip({
+  href,
+  active,
+  activeClass = "border-accent bg-accent-soft text-accent",
+  children,
+}: {
+  href: string;
+  active: boolean;
+  activeClass?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`rounded-full border px-3 py-1 text-sm transition-colors ${
+        active ? activeClass : "border-border text-muted hover:text-fg"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
 export default async function ForumPage({
   searchParams,
 }: {
   searchParams: Promise<{ project?: string }>;
 }) {
   const { project: projectFilter } = await searchParams;
-  const [posts, projects] = await Promise.all([
+  const [posts, projects, seen] = await Promise.all([
     tryGet<Post[]>("/api/post"),
     tryGet<Project[]>("/api/project"),
+    getSeenId("forum"),
   ]);
   const projectName = new Map((projects ?? []).map((p) => [p.id, p.name]));
+  const freshest = newestWithin(posts ?? []);
+  const freshId = freshest && freshest.id > seen ? freshest.id : undefined;
   // null = all, 0 = general (no project), N = that project's threads.
   const filterId = projectFilter !== undefined ? Number(projectFilter) : null;
   const threads = (posts ?? []).filter((p) => {
@@ -41,38 +68,24 @@ export default async function ForumPage({
 
       {(projects?.length ?? 0) > 0 && (
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/forum"
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-              filterId === null
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-border text-muted hover:text-fg"
-            }`}
-          >
+          <FilterChip href="/forum" active={filterId === null}>
             All
-          </Link>
-          <Link
+          </FilterChip>
+          <FilterChip
             href="/forum?project=0"
-            className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-              filterId === 0
-                ? "border-accent bg-accent-soft text-accent"
-                : "border-border text-muted hover:text-fg"
-            }`}
+            active={filterId === 0}
+            activeClass="border-success bg-success-soft text-success"
           >
             General
-          </Link>
+          </FilterChip>
           {projects!.map((p) => (
-            <Link
+            <FilterChip
               key={p.id}
               href={`/forum?project=${p.id}`}
-              className={`rounded-full border px-3 py-1 text-sm transition-colors ${
-                filterId === p.id
-                  ? "border-accent bg-accent-soft text-accent"
-                  : "border-border text-muted hover:text-fg"
-              }`}
+              active={filterId === p.id}
             >
               {p.name}
-            </Link>
+            </FilterChip>
           ))}
         </div>
       )}
@@ -89,8 +102,11 @@ export default async function ForumPage({
                 />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-medium group-hover:text-accent">
-                      {t.name}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate font-medium group-hover:text-accent">
+                        {t.name}
+                      </span>
+                      {t.id === freshId && <NewBadge />}
                     </span>
                     <span className="text-xs text-muted">
                       {formatDate(t.updated_at)}
@@ -101,7 +117,7 @@ export default async function ForumPage({
                     projectName.has(t.parent_id) ? (
                       <Badge>{projectName.get(t.parent_id)}</Badge>
                     ) : (
-                      <Badge>General</Badge>
+                      <Badge tone="success">General</Badge>
                     )}
                     {t.author_name && (
                       <span className="shrink-0 text-xs text-muted">

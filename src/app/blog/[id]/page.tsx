@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { BlogWithLikeStatus } from "@/lib/api/types";
 import Markdown from "@/components/Markdown";
+import MarkSeen from "@/components/MarkSeen";
 import LikeButton from "@/components/blog/LikeButton";
 import ViewPing from "@/components/blog/ViewPing";
 import { formatCount, formatDate } from "@/lib/format";
@@ -83,6 +84,7 @@ export default async function BlogDetailPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ViewPing blogId={blog.id} />
+      <MarkSeen kind="blog" id={blog.id} />
       <div className="pt-4">
         <Link href="/blog" className="text-sm text-accent hover:underline">
           ← Blog

@@ -1,6 +1,9 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/api/server";
-import { Avatar } from "@/components/ui";
+import { getCurrentUser, tryGet } from "@/lib/api/server";
+import type { BlogShort, Post } from "@/lib/api/types";
+import { newestWithin } from "@/lib/format";
+import { getSeenId } from "@/lib/seen";
+import { Avatar, NewBadge } from "@/components/ui";
 
 const nav = [
   { href: "/blog", label: "Blog" },
@@ -11,7 +14,21 @@ const nav = [
 ];
 
 export default async function Header() {
-  const me = await getCurrentUser();
+  const [me, recentBlogs, latestPost, seenBlog, seenForum] = await Promise.all([
+    getCurrentUser(),
+    tryGet<BlogShort[]>("/api/blog/recent"),
+    tryGet<Post>("/api/post/latest"),
+    getSeenId("blog"),
+    getSeenId("forum"),
+  ]);
+  // Mirrors the per-list "New" badge: lit while the newest item is under
+  // 3 days old and hasn't been opened yet (seen_* cookie via <MarkSeen>).
+  const freshBlog = newestWithin(recentBlogs ?? []);
+  const freshPost = newestWithin(latestPost ? [latestPost] : []);
+  const fresh: Record<string, boolean> = {
+    "/blog": !!freshBlog && freshBlog.id > seenBlog,
+    "/forum": !!freshPost && freshPost.id > seenForum,
+  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-bg/90 backdrop-blur">
@@ -24,9 +41,10 @@ export default async function Header() {
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-fg"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-muted transition-colors hover:bg-surface-2 hover:text-fg"
             >
               {item.label}
+              {fresh[item.href] && <NewBadge />}
             </Link>
           ))}
         </nav>

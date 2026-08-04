@@ -30,10 +30,38 @@ export function SectionTitle({
   );
 }
 
-export function Badge({ children }: { children: ReactNode }) {
+/** Tag color variants — add a line here for each new content category. */
+const badgeTones = {
+  accent: "bg-accent-soft text-accent",
+  success: "bg-success-soft text-success",
+  neutral: "bg-surface-2 text-muted",
+};
+
+export type BadgeTone = keyof typeof badgeTones;
+
+export function Badge({
+  children,
+  tone = "accent",
+}: {
+  children: ReactNode;
+  tone?: BadgeTone;
+}) {
   return (
-    <span className="inline-flex items-center rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-medium text-accent">
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeTones[tone]}`}
+    >
       {children}
+    </span>
+  );
+}
+
+/** Accent "New" pill for freshly published content. */
+export function NewBadge({ className = "" }: { className?: string }) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full bg-accent px-1.5 py-px text-[10px] font-medium leading-4 text-accent-fg ${className}`}
+    >
+      New
     </span>
   );
 }

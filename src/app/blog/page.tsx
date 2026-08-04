@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tryGet } from "@/lib/api/server";
+import { getSeenId } from "@/lib/seen";
 import type { BlogShort } from "@/lib/api/types";
-import { Card, CoverImage, EmptyState } from "@/components/ui";
-import { formatCount, formatDate } from "@/lib/format";
+import { Card, CoverImage, EmptyState, NewBadge } from "@/components/ui";
+import { formatCount, formatDate, newestWithin } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -12,7 +13,12 @@ export const metadata: Metadata = {
 };
 
 export default async function BlogPage() {
-  const blogs = (await tryGet<BlogShort[]>("/api/blog")) ?? [];
+  const [blogs, seen] = await Promise.all([
+    tryGet<BlogShort[]>("/api/blog").then((b) => b ?? []),
+    getSeenId("blog"),
+  ]);
+  const freshest = newestWithin(blogs);
+  const freshId = freshest && freshest.id > seen ? freshest.id : undefined;
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -30,6 +36,7 @@ export default async function BlogPage() {
                 )}
                 <div className="min-w-0">
                   <h2 className="line-clamp-2 text-lg font-medium group-hover:text-accent">
+                    {b.id === freshId && <NewBadge className="mr-2 align-middle" />}
                     {b.title}
                   </h2>
                   <p className="mt-2 text-sm text-muted">

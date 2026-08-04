@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { Comment, Post, Project } from "@/lib/api/types";
 import Markdown from "@/components/Markdown";
+import MarkSeen from "@/components/MarkSeen";
 import ThreadActions from "@/components/forum/ThreadActions";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
 import Comments from "@/components/forum/Comments";
@@ -68,6 +69,7 @@ export default async function ThreadPage({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <MarkSeen kind="forum" id={post.id} />
       <div className="pt-4">
         <Link href="/forum" className="text-sm text-accent hover:underline">
           ← Forum
@@ -81,7 +83,7 @@ export default async function ThreadPage({
               <Badge>{project.name}</Badge>
             </Link>
           ) : (
-            <Badge>General</Badge>
+            <Badge tone="success">General</Badge>
           )}
           <span>
             {formatDate(post.created_at)}

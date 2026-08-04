@@ -27,7 +27,7 @@ export interface Experience {
   company: string;
   position: string;
   start_date: string;
-  end_date: string;
+  end_date: string | null;
   present: boolean;
   description: string;
   image_url: string;
@@ -39,10 +39,11 @@ export interface Education {
   id: number;
   school: string;
   degree: string;
-  start_date: string;
-  end_date: string;
+  start_date: string | null;
+  end_date: string | null;
   link: string;
   image_url: string;
+  bullet_points: string[] | null;
 }
 
 export interface Project {

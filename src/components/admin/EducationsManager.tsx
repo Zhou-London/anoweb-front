@@ -5,7 +5,7 @@ import { useState } from "react";
 import { api } from "@/lib/api/client";
 import type { Education } from "@/lib/api/types";
 import { buttonStyles, Card, EmptyState } from "@/components/ui";
-import { Field, FormError, Input } from "@/components/form";
+import { Field, FormError, Input, Textarea } from "@/components/form";
 import { formatMonth } from "@/lib/format";
 import DeleteButton from "./DeleteButton";
 import ImageField from "./ImageField";
@@ -23,6 +23,7 @@ export default function EducationsManager({
   const [endDate, setEndDate] = useState("");
   const [link, setLink] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [bullets, setBullets] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -34,6 +35,7 @@ export default function EducationsManager({
     setEndDate("");
     setLink("");
     setImageUrl("");
+    setBullets("");
   };
 
   const startEdit = (x: Education) => {
@@ -45,6 +47,7 @@ export default function EducationsManager({
     setEndDate(x.end_date?.slice(0, 10) ?? "");
     setLink(x.link);
     setImageUrl(x.image_url);
+    setBullets((x.bullet_points ?? []).join("\n"));
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -59,6 +62,10 @@ export default function EducationsManager({
         end_date: endDate,
         link,
         image_url: imageUrl,
+        bullet_points: bullets
+          .split("\n")
+          .map((s) => s.trim())
+          .filter(Boolean),
       };
       if (editingId !== null) {
         await api("/api/education", {
@@ -135,6 +142,14 @@ export default function EducationsManager({
               value={link}
               onChange={(e) => setLink(e.target.value)}
               placeholder="https://"
+            />
+          </Field>
+          <Field label="Bullet points (one per line)" htmlFor="edu-bullets">
+            <Textarea
+              id="edu-bullets"
+              value={bullets}
+              onChange={(e) => setBullets(e.target.value)}
+              rows={4}
             />
           </Field>
           <ImageField

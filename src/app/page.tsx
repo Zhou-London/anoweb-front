@@ -6,11 +6,13 @@ import type {
   CoreSkill,
   Education,
   Experience,
+  Post,
   Profile,
   Project,
 } from "@/lib/api/types";
 import { Card, CoverImage, EmptyState, LinkButton, SectionTitle } from "@/components/ui";
 import SkillCards from "@/components/home/SkillCards";
+import ForumTicker from "@/components/home/ForumTicker";
 import { formatCount, formatDate, formatMonth } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
@@ -22,7 +24,7 @@ interface OverallStats {
 }
 
 export default async function HomePage() {
-  const [profile, skills, projects, blogs, latest, stats, experiences, educations] =
+  const [profile, skills, projects, blogs, latest, stats, experiences, educations, posts] =
     await Promise.all([
       tryGet<Profile>("/api/profile"),
       tryGet<CoreSkill[]>("/api/core-skill"),
@@ -32,8 +34,14 @@ export default async function HomePage() {
       tryGet<OverallStats>("/api/statistics/overall"),
       tryGet<{ experience: Experience[] }>("/api/experience"),
       tryGet<Education[]>("/api/education"),
+      tryGet<Post[]>("/api/post"),
     ]);
   const exps = experiences?.experience ?? [];
+  // /api/post sorts by updated_at; the ticker wants the latest by publish date.
+  const tickerPosts = (posts ?? [])
+    .slice()
+    .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))
+    .slice(0, 3);
 
   const jsonLd = profile && {
     "@context": "https://schema.org",
@@ -109,6 +117,13 @@ export default async function HomePage() {
           />
         </div>
       </section>
+
+      {/* Latest forum threads — slim auto-rotating strip */}
+      {tickerPosts.length > 0 && (
+        <section className="animate-fade-up" style={{ animationDelay: "140ms" }}>
+          <ForumTicker posts={tickerPosts} />
+        </section>
+      )}
 
       {/* Résumé — first thing below the fold line */}
       {(exps.length > 0 || (educations?.length ?? 0) > 0) && (
@@ -191,6 +206,13 @@ export default async function HomePage() {
                           {e.degree} · {formatMonth(e.start_date)} –{" "}
                           {formatMonth(e.end_date)}
                         </p>
+                        {e.bullet_points && e.bullet_points.length > 0 && (
+                          <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-muted">
+                            {e.bullet_points.map((b) => (
+                              <li key={b}>{b}</li>
+                            ))}
+                          </ul>
+                        )}
                       </div>
                     </Card>
                   ))}
