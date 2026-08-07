@@ -1,8 +1,8 @@
 import type {
+  ComponentProps,
   InputHTMLAttributes,
   LabelHTMLAttributes,
   ReactNode,
-  TextareaHTMLAttributes,
 } from "react";
 
 const fieldBase =
@@ -21,7 +21,7 @@ export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={`${fieldBase} ${props.className ?? ""}`} />;
 }
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+export function Textarea(props: ComponentProps<"textarea">) {
   return (
     <textarea {...props} className={`${fieldBase} ${props.className ?? ""}`} />
   );

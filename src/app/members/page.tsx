@@ -53,7 +53,11 @@ export default async function MembersPage() {
       {members && members.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {members.map((m) => (
-            <Card key={m.id} className="flex items-center gap-4 !p-4">
+            <Card
+              key={m.id}
+              id={`member-${m.id}`}
+              className="flex scroll-mt-20 items-center gap-4 !p-4"
+            >
               <Avatar src={m.profile_photo} name={m.username} size={44} />
               <div className="min-w-0">
                 <p className="truncate font-medium">{m.username}</p>

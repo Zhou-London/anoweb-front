@@ -81,7 +81,9 @@ export default async function BlogDetailPage({
     <article className="mx-auto max-w-3xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <ViewPing blogId={blog.id} />
       <MarkSeen kind="blog" id={blog.id} />

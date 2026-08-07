@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/format";
 import DeleteButton from "./DeleteButton";
 import ImageField from "./ImageField";
 
-const CONTENT_MAX = 7500;
+const CONTENT_MAX = 20000;
 
 export default function BlogsManager({ initial }: { initial: BlogShort[] }) {
   const router = useRouter();
@@ -98,6 +98,8 @@ export default function BlogsManager({ initial }: { initial: BlogShort[] }) {
               onChange={setContentMd}
               rows={10}
               maxLength={CONTENT_MAX}
+              imageUpload
+              onError={setError}
             />
           </Field>
           <ImageField

@@ -49,25 +49,55 @@ export default async function ThreadPage({
       : undefined;
   const canModify = !!me && (me.is_admin || me.id === post.author_id);
 
+  const threadUrl = `${SITE_URL}/forum/${post.id}`;
+  const person = (name: string, authorId: number | null) => ({
+    "@type": "Person",
+    name: name || "Anonymous",
+    ...(authorId != null ? { url: `${SITE_URL}/members#member-${authorId}` } : {}),
+  });
+  const all = comments ?? [];
+  const replies = (parentId: number) => all.filter((c) => c.parent_id === parentId);
+  const commentLd = (c: Comment): Record<string, unknown> => ({
+    "@type": "Comment",
+    text: c.content,
+    dateCreated: c.created_at,
+    author: person(c.author_name, c.author_id),
+    ...(c.likes_count > 0
+      ? {
+          interactionStatistic: {
+            "@type": "InteractionCounter",
+            interactionType: "https://schema.org/LikeAction",
+            userInteractionCount: c.likes_count,
+          },
+        }
+      : {}),
+    ...(replies(c.id).length > 0 ? { comment: replies(c.id).map(commentLd) } : {}),
+  });
+  const topLevel = all.filter((c) => c.parent_id == null);
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "DiscussionForumPosting",
+    "@id": threadUrl,
+    mainEntityOfPage: threadUrl,
     headline: post.name,
+    text: post.content_md,
     datePublished: post.created_at,
     dateModified: post.updated_at,
-    url: `${SITE_URL}/forum/${post.id}`,
-    author: post.author_name
-      ? { "@type": "Person", name: post.author_name }
-      : undefined,
+    url: threadUrl,
+    author: person(post.author_name, post.author_id),
     about: project ? { "@type": "Thing", name: project.name } : undefined,
-    commentCount: comments?.length ?? 0,
+    commentCount: all.length,
+    ...(topLevel.length > 0 ? { comment: topLevel.map(commentLd) } : {}),
   };
 
   return (
     <article className="mx-auto max-w-3xl">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <MarkSeen kind="forum" id={post.id} />
       <div className="pt-4">

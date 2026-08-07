@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Markdown from "@/components/Markdown";
 import { Textarea } from "@/components/form";
+import { uploadImage } from "@/lib/api/client";
 
 // Textarea with a Write/Preview toggle for markdown content.
 export default function MarkdownEditor({
@@ -13,6 +14,8 @@ export default function MarkdownEditor({
   maxLength,
   placeholder,
   required,
+  imageUpload = false,
+  onError,
 }: {
   id?: string;
   value: string;
@@ -21,13 +24,47 @@ export default function MarkdownEditor({
   maxLength?: number;
   placeholder?: string;
   required?: boolean;
+  /** Show an Image button that uploads a file and inserts it at the cursor. */
+  imageUpload?: boolean;
+  onError?: (message: string) => void;
 }) {
   const [preview, setPreview] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const tab = (active: boolean) =>
     `rounded-full px-3 py-1 text-xs font-medium transition-colors ${
       active ? "bg-accent-soft text-accent" : "text-muted hover:text-fg"
     }`;
+
+  const insertAtCursor = (snippet: string) => {
+    const ta = textareaRef.current;
+    const start = ta?.selectionStart ?? value.length;
+    const end = ta?.selectionEnd ?? start;
+    const before = value.slice(0, start);
+    const after = value.slice(end);
+    const pad = before && !before.endsWith("\n") ? "\n\n" : "";
+    const text = `${pad}${snippet}\n`;
+    onChange(before + text + after);
+    requestAnimationFrame(() => {
+      if (!ta) return;
+      ta.focus();
+      const pos = start + text.length;
+      ta.setSelectionRange(pos, pos);
+    });
+  };
+
+  const upload = async (file: File) => {
+    setUploading(true);
+    try {
+      insertAtCursor(`![](${await uploadImage(file)})`);
+    } catch (err) {
+      onError?.(err instanceof Error ? err.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   return (
     <div className="rounded-lg border border-border">
@@ -48,6 +85,29 @@ export default function MarkdownEditor({
         >
           Preview
         </button>
+        {imageUpload && !preview && (
+          <>
+            <button
+              type="button"
+              className={tab(false)}
+              disabled={uploading}
+              onClick={() => fileRef.current?.click()}
+            >
+              {uploading ? "Uploading…" : "Image"}
+            </button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) upload(f);
+                e.target.value = "";
+              }}
+            />
+          </>
+        )}
         {maxLength !== undefined && (
           <span className="ml-auto pr-1 text-xs text-muted">
             {value.length}/{maxLength}
@@ -68,6 +128,7 @@ export default function MarkdownEditor({
       ) : (
         <Textarea
           id={id}
+          ref={textareaRef}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           rows={rows}

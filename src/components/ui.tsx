@@ -4,12 +4,14 @@ import type { ReactNode } from "react";
 export function Card({
   children,
   className = "",
+  id,
 }: {
   children: ReactNode;
   className?: string;
+  id?: string;
 }) {
   return (
-    <div className={`rounded-2xl border border-border bg-bg p-6 ${className}`}>
+    <div id={id} className={`rounded-2xl border border-border bg-bg p-6 ${className}`}>
       {children}
     </div>
   );
@@ -108,7 +110,7 @@ export function Avatar({
   );
 }
 
-/** Cover image that letterboxes into its frame over a blurred copy of itself. */
+/** Cover image scaled to fill its frame. */
 export function CoverImage({
   src,
   className = "",
@@ -117,22 +119,36 @@ export function CoverImage({
   className?: string;
 }) {
   return (
-    <div className={`relative overflow-hidden rounded-lg bg-surface-2 ${className}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={src}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        className="absolute inset-0 h-full w-full scale-110 object-cover blur-lg"
-      />
+    <div className={`overflow-hidden rounded-lg bg-surface-2 ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={src}
         alt=""
         loading="lazy"
-        className="relative h-full w-full object-contain"
+        className="h-full w-full object-cover"
       />
+    </div>
+  );
+}
+
+/** Placeholder blocks shown while an article-style page loads. */
+export function ArticleSkeleton({ cover = false }: { cover?: boolean }) {
+  return (
+    <div
+      className="mx-auto max-w-3xl animate-pulse pt-4"
+      role="status"
+      aria-label="Loading"
+    >
+      <div className="h-4 w-16 rounded bg-surface-2" />
+      <div className="mt-3 h-8 w-3/4 rounded bg-surface-2" />
+      <div className="mt-4 h-4 w-44 rounded bg-surface-2" />
+      {cover && <div className="mt-6 aspect-video w-full rounded-2xl bg-surface-2" />}
+      <div className="mt-8 space-y-3">
+        <div className="h-4 w-full rounded bg-surface-2" />
+        <div className="h-4 w-full rounded bg-surface-2" />
+        <div className="h-4 w-5/6 rounded bg-surface-2" />
+        <div className="h-4 w-2/3 rounded bg-surface-2" />
+      </div>
     </div>
   );
 }
