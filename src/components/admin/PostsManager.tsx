@@ -122,6 +122,8 @@ export default function PostsManager({
               onChange={setContentMd}
               rows={8}
               maxLength={CONTENT_MAX}
+              imageUpload
+              onError={setError}
             />
           </Field>
           <FormError>{error}</FormError>

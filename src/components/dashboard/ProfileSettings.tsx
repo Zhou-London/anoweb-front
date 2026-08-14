@@ -68,7 +68,7 @@ export default function ProfileSettings({ initialBio }: { initialBio: string }) 
       <input
         ref={fileRef}
         type="file"
-        accept="image/*"
+        accept="image/*,.svg"
         hidden
         onChange={(e) => {
           const f = e.target.files?.[0];

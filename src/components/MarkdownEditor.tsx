@@ -55,15 +55,23 @@ export default function MarkdownEditor({
     });
   };
 
-  const upload = async (file: File) => {
+  const upload = async (files: File[]) => {
     setUploading(true);
-    try {
-      insertAtCursor(`![](${await uploadImage(file)})`);
-    } catch (err) {
-      onError?.(err instanceof Error ? err.message : "Upload failed.");
-    } finally {
-      setUploading(false);
+    // Upload everything first, then insert once — insertAtCursor reads the
+    // current `value`, so back-to-back inserts would clobber each other.
+    const urls: string[] = [];
+    let failure: string | null = null;
+    for (const file of files) {
+      try {
+        urls.push(await uploadImage(file));
+      } catch (err) {
+        failure = err instanceof Error ? err.message : "Upload failed.";
+        break;
+      }
     }
+    if (urls.length) insertAtCursor(urls.map((u) => `![](${u})`).join("\n"));
+    if (failure) onError?.(failure);
+    setUploading(false);
   };
 
   return (
@@ -98,11 +106,12 @@ export default function MarkdownEditor({
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/*,.svg"
+              multiple
               hidden
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) upload(f);
+                const files = Array.from(e.target.files ?? []);
+                if (files.length) upload(files);
                 e.target.value = "";
               }}
             />

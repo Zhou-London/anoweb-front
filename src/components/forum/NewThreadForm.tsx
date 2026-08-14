@@ -75,6 +75,8 @@ export default function NewThreadForm({ projects }: { projects: Project[] }) {
           maxLength={CONTENT_LIMIT}
           placeholder="Write your post…"
           required
+          imageUpload
+          onError={setError}
         />
       </Field>
       <FormError>{error}</FormError>

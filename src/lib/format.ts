@@ -36,6 +36,23 @@ export function newestWithin<T extends { created_at: string }>(
   return age <= days * DAY_MS ? newest : null;
 }
 
+const IMAGE_MD = /!\[[^\]]*\]\(\s*(\S+?)\s*(?:"[^"]*")?\)/;
+
+/** URL of the first markdown image in the text, if any. */
+export function firstImageUrl(md: string): string | null {
+  return md.match(IMAGE_MD)?.[1] ?? null;
+}
+
+/** One-line plain-text preview: images and markdown punctuation removed. */
+export function markdownSnippet(md: string, max = 140): string {
+  return md
+    .replace(new RegExp(IMAGE_MD.source, "g"), " ")
+    .replace(/[#*_>`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
+}
+
 export function formatCount(n: number): string {
   return new Intl.NumberFormat("en", { notation: "compact" }).format(n);
 }

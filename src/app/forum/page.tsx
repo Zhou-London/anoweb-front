@@ -5,7 +5,7 @@ import { getSeenId } from "@/lib/seen";
 import type { Post, Project } from "@/lib/api/types";
 import { Badge, Card, EmptyState, LinkButton, NewBadge } from "@/components/ui";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
-import { formatDate, newestWithin } from "@/lib/format";
+import { firstImageUrl, formatDate, markdownSnippet, newestWithin } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Forum",
@@ -92,7 +92,9 @@ export default async function ForumPage({
 
       {threads.length > 0 ? (
         <div className="space-y-3">
-          {threads.map((t) => (
+          {threads.map((t) => {
+            const cover = firstImageUrl(t.content_md);
+            return (
             <Link key={t.id} href={`/forum/${t.id}`} className="group block">
               <Card className="flex gap-3 !p-4 transition-colors group-hover:border-accent">
                 <AuthorAvatar
@@ -125,13 +127,23 @@ export default async function ForumPage({
                       </span>
                     )}
                     <span className="line-clamp-1 text-sm text-muted">
-                      {t.content_md.replace(/[#*_>`]/g, "").slice(0, 140)}
+                      {markdownSnippet(t.content_md)}
                     </span>
                   </div>
                 </div>
+                {cover && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={cover}
+                    alt=""
+                    loading="lazy"
+                    className="h-14 w-20 shrink-0 self-center rounded-lg border border-border object-cover"
+                  />
+                )}
               </Card>
             </Link>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <EmptyState>

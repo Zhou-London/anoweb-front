@@ -57,6 +57,8 @@ export default function EditThreadForm({ post }: { post: Post }) {
           rows={12}
           maxLength={CONTENT_LIMIT}
           required
+          imageUpload
+          onError={setError}
         />
       </Field>
       <FormError>{error}</FormError>
