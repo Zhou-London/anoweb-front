@@ -22,13 +22,24 @@ export default async function BlogPage({
   const { page: rawPage } = await searchParams;
   const page = pageParam(rawPage);
 
-  const [paged, seenAt] = await Promise.all([
+  const [paged, recent, seenAt] = await Promise.all([
     tryGet<Paged<BlogShort>>(
       `/api/blog${buildQuery({ page, page_size: PAGE_SIZE })}`,
     ),
+    // Only one post carries the pill: the newest. /api/blog/recent is already
+    // ordered by updated_at and is the header's source too, so serverGet's
+    // per-render cache serves both from one request — and the header dot and
+    // the list badge can't disagree about which post is newest.
+    tryGet<BlogShort[]>("/api/blog/recent"),
     getSeenAt("blog"),
   ]);
   const blogs = paged?.items ?? [];
+
+  const newestBlog = recent?.[0];
+  const freshId =
+    newestBlog && isFresh(newestBlog.updated_at, seenAt)
+      ? newestBlog.id
+      : undefined;
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -46,7 +57,7 @@ export default async function BlogPage({
                 )}
                 <div className="min-w-0">
                   <h2 className="line-clamp-2 text-lg font-medium group-hover:text-accent">
-                    {isFresh(b.updated_at, seenAt) && (
+                    {b.id === freshId && (
                       <NewBadge className="mr-2 align-middle" />
                     )}
                     {b.title}
