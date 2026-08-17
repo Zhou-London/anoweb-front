@@ -40,7 +40,7 @@ export default async function ForumPage({
   const raw = sp.project === undefined ? NaN : Number(sp.project);
   const filterId = Number.isInteger(raw) && raw >= 0 ? raw : null;
 
-  const [paged, projects, seenAt] = await Promise.all([
+  const [paged, newest, projects, seenAt] = await Promise.all([
     tryGet<Paged<Post>>(
       `/api/post${buildQuery({
         project: filterId,
@@ -50,12 +50,30 @@ export default async function ForumPage({
         page_size: PAGE_SIZE,
       })}`,
     ),
+    // Only one thread carries the pill: the newest in this filtered view. Ask
+    // the backend for it rather than scanning the page — under A-Z, or on page
+    // 2, the page's own top row is not the newest thread.
+    tryGet<Paged<Post>>(
+      `/api/post${buildQuery({
+        project: filterId,
+        sort: "updated",
+        order: "desc",
+        page: 1,
+        page_size: 1,
+      })}`,
+    ),
     tryGet<Project[]>("/api/project"),
     getSeenAt("forum"),
   ]);
 
   const threads = paged?.items ?? [];
   const projectName = new Map((projects ?? []).map((p) => [p.id, p.name]));
+
+  const newestThread = newest?.items?.[0];
+  const freshId =
+    newestThread && isFresh(newestThread.updated_at, seenAt)
+      ? newestThread.id
+      : undefined;
 
   // Changing the filter or the sort restarts at page 1 — offset 30 of an A-Z
   // list has nothing to do with offset 30 of a by-date list.
@@ -130,7 +148,7 @@ export default async function ForumPage({
                         <span className="truncate font-medium group-hover:text-accent">
                           {t.name}
                         </span>
-                        {isFresh(t.updated_at, seenAt) && <NewBadge />}
+                        {t.id === freshId && <NewBadge />}
                       </span>
                       <span className="text-xs text-muted">
                         {formatDate(t.updated_at)}

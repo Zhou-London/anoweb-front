@@ -36,6 +36,11 @@ exclusively through `/api/*`.
   `<MarkSeen kind at>` writes the watermark from a detail page. Keying on
   `updated_at` rather than the id watermark it replaced is what makes an
   *edited* thread or project light up again.
+  Forum and Projects badge **at most one row** — the newest in the current
+  view. Resolve it with a `sort=updated&order=desc&page_size=1` request, not by
+  scanning the rendered page: under A-Z, or on page 2, the page's own top row
+  is not the newest record. On Forum that lookup carries the same `?project=`
+  filter as the list, so each filtered view badges its own newest thread.
 - Design tokens are CSS variables in `src/app/globals.css`, exposed to Tailwind
   as `bg`/`surface`/`surface-2`/`border`/`fg`/`muted`/`accent`/`accent-soft`/
   `accent-fg`/`danger`/`success`. Shared primitives: `src/components/ui.tsx`,

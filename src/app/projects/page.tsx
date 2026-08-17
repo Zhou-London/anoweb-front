@@ -24,13 +24,26 @@ export default async function ProjectsPage({
   const { sort, order } = parseSort(sp.sort, sp.order);
   const page = pageParam(sp.page);
 
-  const [paged, seenAt] = await Promise.all([
+  const [paged, newest, seenAt] = await Promise.all([
     tryGet<Paged<Project>>(
       `/api/project${buildQuery({ sort, order, page, page_size: PAGE_SIZE })}`,
+    ),
+    // Only one card carries the pill: the newest project. Ask the backend for
+    // it rather than scanning the page — under A-Z, or on page 2, the page's
+    // own top row is not the newest project. Same URL the header uses, so
+    // serverGet's per-render cache serves both from one request.
+    tryGet<Paged<Project>>(
+      "/api/project?sort=updated&order=desc&page=1&page_size=1",
     ),
     getSeenAt("projects"),
   ]);
   const projects = paged?.items ?? [];
+
+  const newestProject = newest?.items?.[0];
+  const freshId =
+    newestProject && isFresh(newestProject.updated_at, seenAt)
+      ? newestProject.id
+      : undefined;
 
   // Re-sorting restarts at page 1; paging keeps the current sort.
   const listHref = (o: { sort?: string; order?: string; page?: number }) =>
@@ -61,7 +74,7 @@ export default async function ProjectsPage({
                 )}
                 <h2 className="flex items-center gap-2 font-medium group-hover:text-accent">
                   <span className="min-w-0 truncate">{p.name}</span>
-                  {isFresh(p.updated_at, seenAt) && <NewBadge />}
+                  {p.id === freshId && <NewBadge />}
                 </h2>
                 <p className="mt-1 line-clamp-3 text-sm text-muted">
                   {p.description}

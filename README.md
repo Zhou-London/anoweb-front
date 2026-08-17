@@ -39,7 +39,8 @@ with the Go/Gin backend in the `anoweb` repo.
 **Changed**
 
 - **"New" badges now track edits, not just new items.** The `seen_<kind>` cookie holds a unix-seconds watermark of the newest `updated_at` the visitor has opened (`getSeenAt`), and `isFresh()` lights the pill for anything changed inside a 3-day window and after that mark. A thread, project or post that gets edited lights up again — the previous id watermark could only ever notice brand-new rows. Old id-valued cookies are recognised as stale and ignored.
-- Projects join Blog and Forum in carrying the watermark: `<MarkSeen kind="projects">` on the project page, a "New" pill on updated project cards, and a matching dot in the header nav.
+- Forum and Projects badge **one row at a time** — the newest record in the current view. It's resolved with its own `sort=updated&order=desc&page_size=1` request rather than by scanning the page, because under A–Z (or on page 2) the page's top row isn't the newest record. On Forum the lookup carries the same `?project=` filter as the list, so each filtered view badges its own newest thread.
+- Projects join Blog and Forum in carrying the watermark: `<MarkSeen kind="projects">` on the project page, a "New" pill on the newest project card, and a matching dot in the header nav.
 - The forum list's timestamp column and freshness both read `updated_at`; `newestWithin()` is gone, replaced by `isFresh()`.
 
 ### v1.2 — 2026-08-17
