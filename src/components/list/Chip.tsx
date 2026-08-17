@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { PendingSignal } from "./PendingList";
 
 /** Pill-shaped link shared by the list filters, sort controls and pager. */
 export default function Chip({
@@ -27,6 +28,9 @@ export default function Chip({
       }`}
     >
       {children}
+      {/* Renders nothing; tells an enclosing <PendingList> this chip is mid-
+          navigation so the list can show its loading state. */}
+      <PendingSignal />
     </Link>
   );
 }

@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:0F172A,50:6366F1,100:22D3EE&text=anoweb-front&fontSize=62&fontColor=FFFFFF&fontAlignY=36&desc=Next.js%2016%20SSR%20frontend%20for%20zhouzhouzhang.co.uk&descSize=16&descAlignY=56&animation=fadeIn&section=header" alt="anoweb-front" />
 
-![Release](https://img.shields.io/badge/release-v1.3-22C55E?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.4-22C55E?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -18,6 +18,26 @@ Next.js SSR frontend for the anoweb personal site + community forum. Pairs
 with the Go/Gin backend in the `anoweb` repo.
 
 ## Release notes
+
+### v1.4 — 2026-08-17
+
+<div align="center">
+
+![Paging](https://img.shields.io/badge/paging-loading%20state-6366F1?style=flat-square)
+![Hook](https://img.shields.io/badge/useLinkStatus-Next%2016-06B6D4?style=flat-square)
+![Projects](https://img.shields.io/badge/projects-ranked%20by%20discussion-22C55E?style=flat-square)
+
+</div>
+
+**Added**
+
+- **A loading state while paging.** Turning a page only changes `?page=`, which stays inside the same route segment, so `app/loading.tsx` never fires the way it does when you move between sections — the old page just sat there until the API answered. `<PendingList>` (`src/components/list/`) now swaps the list for that same spinner while a pager link is in flight, on Forum, Projects, Blog and a project's Discussions.
+- The pending signal comes from Next 16's `useLinkStatus()`: every `<Chip>` renders a `<PendingSignal />` inside its `<Link>`, which reports up to the enclosing `<PendingList>`. Chips outside a list find no context and do nothing. It's a counter rather than a flag — clicking a second chip starts its pending state before the first one's cleanup runs — and the list is hidden with CSS rather than unmounted, since the clicked link has to stay mounted to keep reporting.
+- `<Spinner>` moved into `src/components/ui.tsx` so the route-level fallback and the in-place one are literally the same component.
+
+**Changed**
+
+- **The Projects list is ranked by its newest discussion**, and the "New" badge follows the same rule. No change on this side — the backend now stamps a project's `updated_at` whenever one of its threads is posted or edited, and sorting, the badge and `<MarkSeen>` all already read that field.
 
 ### v1.3 — 2026-08-17
 

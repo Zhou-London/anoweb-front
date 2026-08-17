@@ -7,6 +7,7 @@ import { Card, EmptyState, SectionTitle } from "@/components/ui";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
 import MarkSeen from "@/components/MarkSeen";
 import Pagination from "@/components/list/Pagination";
+import PendingList from "@/components/list/PendingList";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
 import { formatDate } from "@/lib/format";
 
@@ -88,43 +89,45 @@ export default async function ProjectPage({
 
       <section>
         <SectionTitle>Discussions</SectionTitle>
-        {posts.length > 0 ? (
-          <div className="space-y-3">
-            {posts.map((p) => (
-              <Link key={p.id} href={`/forum/${p.id}`} className="group block">
-                <Card className="flex items-center justify-between gap-4 !p-4 transition-colors group-hover:border-accent">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <AuthorAvatar name={p.author_name} photo={p.author_photo} size={28} />
-                    <span className="truncate font-medium group-hover:text-accent">
-                      {p.name}
+        <PendingList>
+          {posts.length > 0 ? (
+            <div className="space-y-3">
+              {posts.map((p) => (
+                <Link key={p.id} href={`/forum/${p.id}`} className="group block">
+                  <Card className="flex items-center justify-between gap-4 !p-4 transition-colors group-hover:border-accent">
+                    <span className="flex min-w-0 items-center gap-3">
+                      <AuthorAvatar name={p.author_name} photo={p.author_photo} size={28} />
+                      <span className="truncate font-medium group-hover:text-accent">
+                        {p.name}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 text-xs text-muted">
-                    {p.author_name && `${p.author_name} · `}
-                    {formatDate(p.updated_at)}
-                  </span>
-                </Card>
+                    <span className="shrink-0 text-xs text-muted">
+                      {p.author_name && `${p.author_name} · `}
+                      {formatDate(p.updated_at)}
+                    </span>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState>
+              No discussions yet.{" "}
+              <Link href="/forum/new" className="text-accent hover:underline">
+                Start one
               </Link>
-            ))}
-          </div>
-        ) : (
-          <EmptyState>
-            No discussions yet.{" "}
-            <Link href="/forum/new" className="text-accent hover:underline">
-              Start one
-            </Link>
-          </EmptyState>
-        )}
+            </EmptyState>
+          )}
 
-        <div className="mt-4">
-          <Pagination
-            page={paged?.page ?? page}
-            totalPages={paged?.total_pages ?? 0}
-            hrefFor={(n) =>
-              `/projects/${numId}${buildQuery({ page: n > 1 ? n : undefined })}`
-            }
-          />
-        </div>
+          <div className="mt-4">
+            <Pagination
+              page={paged?.page ?? page}
+              totalPages={paged?.total_pages ?? 0}
+              hrefFor={(n) =>
+                `/projects/${numId}${buildQuery({ page: n > 1 ? n : undefined })}`
+              }
+            />
+          </div>
+        </PendingList>
       </section>
     </div>
   );

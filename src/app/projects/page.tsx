@@ -5,6 +5,7 @@ import { getSeenAt } from "@/lib/seen";
 import type { Paged, Project } from "@/lib/api/types";
 import { Card, CoverImage, EmptyState, NewBadge } from "@/components/ui";
 import Pagination from "@/components/list/Pagination";
+import PendingList from "@/components/list/PendingList";
 import SortControls, { parseSort } from "@/components/list/SortControls";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
 import { isFresh } from "@/lib/format";
@@ -64,34 +65,36 @@ export default async function ProjectsPage({
         />
       </div>
 
-      {projects.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {projects.map((p) => (
-            <Link key={p.id} href={`/projects/${p.id}`} className="group">
-              <Card className="h-full transition-colors group-hover:border-accent">
-                {p.image_url && (
-                  <CoverImage src={p.image_url} className="mb-4 aspect-video w-full" />
-                )}
-                <h2 className="flex items-center gap-2 font-medium group-hover:text-accent">
-                  <span className="min-w-0 truncate">{p.name}</span>
-                  {p.id === freshId && <NewBadge />}
-                </h2>
-                <p className="mt-1 line-clamp-3 text-sm text-muted">
-                  {p.description}
-                </p>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <EmptyState>No projects yet.</EmptyState>
-      )}
+      <PendingList className="space-y-8">
+        {projects.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {projects.map((p) => (
+              <Link key={p.id} href={`/projects/${p.id}`} className="group">
+                <Card className="h-full transition-colors group-hover:border-accent">
+                  {p.image_url && (
+                    <CoverImage src={p.image_url} className="mb-4 aspect-video w-full" />
+                  )}
+                  <h2 className="flex items-center gap-2 font-medium group-hover:text-accent">
+                    <span className="min-w-0 truncate">{p.name}</span>
+                    {p.id === freshId && <NewBadge />}
+                  </h2>
+                  <p className="mt-1 line-clamp-3 text-sm text-muted">
+                    {p.description}
+                  </p>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState>No projects yet.</EmptyState>
+        )}
 
-      <Pagination
-        page={paged?.page ?? page}
-        totalPages={paged?.total_pages ?? 0}
-        hrefFor={(n) => listHref({ page: n })}
-      />
+        <Pagination
+          page={paged?.page ?? page}
+          totalPages={paged?.total_pages ?? 0}
+          hrefFor={(n) => listHref({ page: n })}
+        />
+      </PendingList>
     </div>
   );
 }

@@ -131,6 +131,16 @@ export function CoverImage({
   );
 }
 
+/** The loading spinner — route-level `loading.tsx` and in-place list loads
+ * share it so a page change looks like a section change. */
+export function Spinner() {
+  return (
+    <div className="flex justify-center py-24" role="status" aria-label="Loading">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-accent" />
+    </div>
+  );
+}
+
 /** Placeholder blocks shown while an article-style page loads. */
 export function ArticleSkeleton({ cover = false }: { cover?: boolean }) {
   return (

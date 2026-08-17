@@ -43,6 +43,11 @@ exclusively through `/api/*`.
   lookup carries the same `?project=` filter as the list so each filtered view
   badges its own newest thread. Blog reuses `/api/blog/recent` (already ordered
   by `updated_at`, and the header's source too, so both share one request).
+  A **project's** `updated_at` is its last *activity*, not its last edit: the
+  backend stamps it whenever one of its discussions is posted or edited, so
+  `sort=updated` and the badge follow the forum. Nothing to do on this side —
+  just don't reintroduce a client-side "newest project" computed from anything
+  else.
 - Design tokens are CSS variables in `src/app/globals.css`, exposed to Tailwind
   as `bg`/`surface`/`surface-2`/`border`/`fg`/`muted`/`accent`/`accent-soft`/
   `accent-fg`/`danger`/`success`. Shared primitives: `src/components/ui.tsx`,
@@ -54,11 +59,8 @@ exclusively through `/api/*`.
 Production runs as a Docker container (standalone Next output, port 3000)
 behind Caddy, defined in `/home/Zhou/apps/anoweb/docker-compose.yml` on the
 deploy host. Rebuild with:
-`cd /home/Zhou/apps/anoweb && docker compose build frontend && docker compose up -d --force-recreate frontend`
-(build and up as separate steps, and `--force-recreate` is required — on the
-host's compose 2.37.1 neither `up -d --build` nor a plain `up -d` after a build
-replaces the running container, so it silently keeps serving the old image.
-Confirm with `docker inspect --format '{{.Image}}' anoweb-front` against
-`docker inspect --format '{{.Id}}' anoweb-front:latest`).
+`cd /home/Zhou/apps/anoweb && docker compose up -d --build frontend`
+(builds the Next.js image from this repo and restarts the `anoweb-front`
+container).
 Portable examples for other machines: `deploy/docker-compose.example.yml`,
 `deploy/Caddyfile.example`, `.env.example`.
