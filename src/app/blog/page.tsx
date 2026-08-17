@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { tryGet } from "@/lib/api/server";
-import { getSeenId } from "@/lib/seen";
-import type { BlogShort } from "@/lib/api/types";
+import { getSeenAt } from "@/lib/seen";
+import type { BlogShort, Paged } from "@/lib/api/types";
 import { Card, CoverImage, EmptyState, NewBadge } from "@/components/ui";
-import { formatCount, formatDate, newestWithin } from "@/lib/format";
+import Pagination from "@/components/list/Pagination";
+import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
+import { formatCount, formatDate, isFresh } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Blog",
@@ -12,13 +14,21 @@ export const metadata: Metadata = {
   alternates: { canonical: "/blog" },
 };
 
-export default async function BlogPage() {
-  const [blogs, seen] = await Promise.all([
-    tryGet<BlogShort[]>("/api/blog").then((b) => b ?? []),
-    getSeenId("blog"),
+export default async function BlogPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: rawPage } = await searchParams;
+  const page = pageParam(rawPage);
+
+  const [paged, seenAt] = await Promise.all([
+    tryGet<Paged<BlogShort>>(
+      `/api/blog${buildQuery({ page, page_size: PAGE_SIZE })}`,
+    ),
+    getSeenAt("blog"),
   ]);
-  const freshest = newestWithin(blogs);
-  const freshId = freshest && freshest.id > seen ? freshest.id : undefined;
+  const blogs = paged?.items ?? [];
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -36,7 +46,9 @@ export default async function BlogPage() {
                 )}
                 <div className="min-w-0">
                   <h2 className="line-clamp-2 text-lg font-medium group-hover:text-accent">
-                    {b.id === freshId && <NewBadge className="mr-2 align-middle" />}
+                    {isFresh(b.updated_at, seenAt) && (
+                      <NewBadge className="mr-2 align-middle" />
+                    )}
                     {b.title}
                   </h2>
                   <p className="mt-2 text-sm text-muted">
@@ -51,6 +63,14 @@ export default async function BlogPage() {
       ) : (
         <EmptyState>No posts yet.</EmptyState>
       )}
+
+      <Pagination
+        page={paged?.page ?? page}
+        totalPages={paged?.total_pages ?? 0}
+        hrefFor={(n) =>
+          `/blog${buildQuery({ page: n > 1 ? n : undefined })}`
+        }
+      />
     </div>
   );
 }

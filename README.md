@@ -2,7 +2,7 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:0F172A,50:6366F1,100:22D3EE&text=anoweb-front&fontSize=62&fontColor=FFFFFF&fontAlignY=36&desc=Next.js%2016%20SSR%20frontend%20for%20zhouzhouzhang.co.uk&descSize=16&descAlignY=56&animation=fadeIn&section=header" alt="anoweb-front" />
 
-![Release](https://img.shields.io/badge/release-v1.2-22C55E?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v1.3-22C55E?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
@@ -18,6 +18,29 @@ Next.js SSR frontend for the anoweb personal site + community forum. Pairs
 with the Go/Gin backend in the `anoweb` repo.
 
 ## Release notes
+
+### v1.3 — 2026-08-17
+
+<div align="center">
+
+![Sort](https://img.shields.io/badge/lists-A–Z%20%2F%20updated-6366F1?style=flat-square)
+![Paging](https://img.shields.io/badge/paging-10%20per%20page-06B6D4?style=flat-square)
+![New](https://img.shields.io/badge/New%20badge-on%20edits%20too-22C55E?style=flat-square)
+
+</div>
+
+**Added**
+
+- **Sorting on the Forum and Projects lists** — A–Z / Z–A and Newest / Oldest, as plain links, so the whole thing works without client JS. `<SortControls>` (`src/components/list/`) mirrors the backend's per-key default direction, and re-sorting resets to page 1: offset 30 of an A–Z list has nothing to do with offset 30 of a by-date list.
+- **Pagination at 10 rows per page** on Forum, Projects, Blog and a project's Discussions. `<Pagination>` renders first/last plus a window around the current page, and collapses the gaps to an ellipsis.
+- **The forum's project filter now round-trips to the backend** (`?project=`), so the pager counts the filtered set rather than the whole one. Filter chips and sort controls share the pill styling via `<Chip>`.
+- `src/lib/query.ts` — `buildQuery()` / `pageParam()` / `PAGE_SIZE` for assembling and reading these URLs. A `0` is a real value here: `project=0` means "general".
+
+**Changed**
+
+- **"New" badges now track edits, not just new items.** The `seen_<kind>` cookie holds a unix-seconds watermark of the newest `updated_at` the visitor has opened (`getSeenAt`), and `isFresh()` lights the pill for anything changed inside a 3-day window and after that mark. A thread, project or post that gets edited lights up again — the previous id watermark could only ever notice brand-new rows. Old id-valued cookies are recognised as stale and ignored.
+- Projects join Blog and Forum in carrying the watermark: `<MarkSeen kind="projects">` on the project page, a "New" pill on updated project cards, and a matching dot in the header nav.
+- The forum list's timestamp column and freshness both read `updated_at`; `newestWithin()` is gone, replaced by `isFresh()`.
 
 ### v1.2 — 2026-08-17
 

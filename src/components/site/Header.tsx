@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
-import type { BlogShort, Post } from "@/lib/api/types";
-import { newestWithin } from "@/lib/format";
-import { getSeenId } from "@/lib/seen";
+import type { BlogShort, Paged, Post, Project } from "@/lib/api/types";
+import { isFresh } from "@/lib/format";
+import { getSeenAt } from "@/lib/seen";
 import { Avatar, NewBadge } from "@/components/ui";
 import MobileNav from "@/components/site/MobileNav";
 
@@ -15,20 +15,34 @@ const nav = [
 ];
 
 export default async function Header() {
-  const [me, recentBlogs, latestPost, seenBlog, seenForum] = await Promise.all([
+  const [
+    me,
+    recentBlogs,
+    latestPost,
+    latestProjects,
+    seenBlog,
+    seenForum,
+    seenProjects,
+  ] = await Promise.all([
     getCurrentUser(),
     tryGet<BlogShort[]>("/api/blog/recent"),
     tryGet<Post>("/api/post/latest"),
-    getSeenId("blog"),
-    getSeenId("forum"),
+    tryGet<Paged<Project>>("/api/project?sort=updated&order=desc&page=1&page_size=1"),
+    getSeenAt("blog"),
+    getSeenAt("forum"),
+    getSeenAt("projects"),
   ]);
-  // Mirrors the per-list "New" badge: lit while the newest item is under
-  // 3 days old and hasn't been opened yet (seen_* cookie via <MarkSeen>).
-  const freshBlog = newestWithin(recentBlogs ?? []);
-  const freshPost = newestWithin(latestPost ? [latestPost] : []);
+  // Mirrors the per-list "New" badge: lit while the section's most recently
+  // updated item is under 3 days old and hasn't been opened yet (seen_*
+  // cookie via <MarkSeen>). All three sources are ordered by updated_at, so
+  // the first row is the one to test.
+  const newestBlog = recentBlogs?.[0];
+  const newestProject = latestProjects?.items?.[0];
   const fresh: Record<string, boolean> = {
-    "/blog": !!freshBlog && freshBlog.id > seenBlog,
-    "/forum": !!freshPost && freshPost.id > seenForum,
+    "/blog": !!newestBlog && isFresh(newestBlog.updated_at, seenBlog),
+    "/forum": !!latestPost && isFresh(latestPost.updated_at, seenForum),
+    "/projects":
+      !!newestProject && isFresh(newestProject.updated_at, seenProjects),
   };
 
   const menuItems = [

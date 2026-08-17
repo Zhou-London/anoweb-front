@@ -19,21 +19,21 @@ export function formatMonth(date: string | null, present = false): string {
 }
 
 const DAY_MS = 86_400_000;
+const FRESH_DAYS = 3;
 
-/** The most recently created item, if it was created within `days` days. */
-export function newestWithin<T extends { created_at: string }>(
-  items: T[],
-  days = 3,
-): T | null {
-  let newest: T | null = null;
-  for (const item of items) {
-    if (!newest || new Date(item.created_at) > new Date(newest.created_at)) {
-      newest = item;
-    }
-  }
-  if (!newest) return null;
-  const age = Date.now() - new Date(newest.created_at).getTime();
-  return age <= days * DAY_MS ? newest : null;
+/** Whether an item deserves a "New" pill: it changed inside the freshness
+ * window *and* after the visitor's watermark (see getSeenAt). Keyed on
+ * updated_at, so an edit to an old thread or project counts as news too.
+ * `seenAt` is unix seconds. */
+export function isFresh(
+  updatedAt: string,
+  seenAt: number,
+  days = FRESH_DAYS,
+): boolean {
+  const t = new Date(updatedAt).getTime();
+  if (Number.isNaN(t)) return false;
+  if (Date.now() - t > days * DAY_MS) return false;
+  return Math.floor(t / 1000) > seenAt;
 }
 
 const IMAGE_MD = /!\[[^\]]*\]\(\s*(\S+?)\s*(?:"[^"]*")?\)/;

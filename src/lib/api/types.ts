@@ -1,5 +1,17 @@
 // TypeScript mirrors of the backend DTOs (Go structs' json tags).
 
+/** Envelope the list endpoints return when the request carries ?page=
+ * (util.PagedResponse in Go). Without ?page= they still answer with a bare
+ * array of every row — that's what the sitemap, the home page and the admin
+ * managers fetch. */
+export interface Paged<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
 export interface Fan {
   id: number;
   username: string;

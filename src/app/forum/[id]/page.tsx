@@ -99,7 +99,7 @@ export default async function ThreadPage({
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <MarkSeen kind="forum" id={post.id} />
+      <MarkSeen kind="forum" at={post.updated_at} />
       <div className="pt-4">
         <Link href="/forum" className="text-sm text-accent hover:underline">
           ← Forum

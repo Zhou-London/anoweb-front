@@ -86,7 +86,7 @@ export default async function BlogDetailPage({
         }}
       />
       <ViewPing blogId={blog.id} />
-      <MarkSeen kind="blog" id={blog.id} />
+      <MarkSeen kind="blog" at={blog.updated_at} />
       <div className="pt-4">
         <Link href="/blog" className="text-sm text-accent hover:underline">
           ← Blog
