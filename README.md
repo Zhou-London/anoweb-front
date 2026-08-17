@@ -1,7 +1,54 @@
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:0F172A,50:6366F1,100:22D3EE&text=anoweb-front&fontSize=62&fontColor=FFFFFF&fontAlignY=36&desc=Next.js%2016%20SSR%20frontend%20for%20zhouzhouzhang.co.uk&descSize=16&descAlignY=56&animation=fadeIn&section=header" alt="anoweb-front" />
+
+![Release](https://img.shields.io/badge/release-v1.2-22C55E?style=for-the-badge)
+![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Tailwind](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-standalone-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Site](https://img.shields.io/badge/live-zhouzhouzhang.co.uk-6366F1?style=for-the-badge&logo=googlechrome&logoColor=white)
+
+</div>
+
 # anoweb-front
 
 Next.js SSR frontend for the anoweb personal site + community forum. Pairs
 with the Go/Gin backend in the `anoweb` repo.
+
+## Release notes
+
+### v1.2 — 2026-08-17
+
+<div align="center">
+
+![Forum](https://img.shields.io/badge/forum-cover%20thumbnails-6366F1?style=flat-square)
+![Editor](https://img.shields.io/badge/editor-multi--image%20upload-8B5CF6?style=flat-square)
+![Mobile](https://img.shields.io/badge/nav-mobile%20drawer-EC4899?style=flat-square)
+![Markdown](https://img.shields.io/badge/markdown-KaTeX%20%2B%20highlight-22C55E?style=flat-square)
+
+</div>
+
+**Added**
+
+- **Cover thumbnails in the forum list.** `firstImageUrl()` (`src/lib/format.ts`) pulls the first markdown image out of a post body and renders it beside the row; `markdownSnippet()` replaces the ad-hoc regex stripping used for previews.
+- **Image upload in the markdown editor.** `<MarkdownEditor imageUpload>` inserts `![](url)` at the cursor, now accepting **multiple files at once** (`accept="image/*,.svg"`) — all uploads finish before a single insert, since back-to-back inserts would clobber each other. Wired into the new-thread and edit-thread forms and the admin posts manager, so any signed-in fan can attach images to forum posts.
+- **Mobile navigation drawer** (`src/components/site/MobileNav.tsx`).
+- **Route-level loading skeletons** for blog, forum and project detail pages.
+- **Home page forum ticker** plus unread markers — `<MarkSeen>` writes a `seen_<kind>` cookie and `getSeenId()` (`src/lib/seen.ts`) resolves it server-side, so `newest.id > seen` renders a `NewBadge`.
+
+**Changed**
+
+- Markdown rendering gained **KaTeX math** (`remark-math` + `rehype-katex`) and **syntax highlighting** (`rehype-highlight`).
+- UI polish across the header, cards, forms and shared primitives in `src/components/ui.tsx`; new design tokens in `globals.css`.
+
+<details>
+<summary><b>v1.1</b> — 2026-08-04</summary>
+
+Baseline release. See `git log ccffc0d` for the full history.
+
+</details>
 
 ## Stack
 
@@ -58,3 +105,9 @@ See `deploy/docker-compose.example.yml` and `deploy/Caddyfile.example` for a
 complete example stack (Caddy → frontend/backend → MySQL). Caddy routes
 `/api*` to the backend and `/image/*` from disk; everything else goes to the
 Next.js server.
+
+<div align="center">
+
+<img src="https://capsule-render.vercel.app/api?type=waving&height=120&color=0:22D3EE,50:6366F1,100:0F172A&section=footer" alt="" />
+
+</div>
