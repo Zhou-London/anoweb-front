@@ -93,7 +93,11 @@ export default async function ProjectPage({
           {posts.length > 0 ? (
             <div className="space-y-3">
               {posts.map((p) => (
-                <Link key={p.id} href={`/forum/${p.id}`} className="group block">
+                <Link
+                  key={p.id}
+                  href={`/forum/${p.id}?from=project`}
+                  className="group block"
+                >
                   <Card className="flex items-center justify-between gap-4 !p-4 transition-colors group-hover:border-accent">
                     <span className="flex min-w-0 items-center gap-3">
                       <AuthorAvatar name={p.author_name} photo={p.author_photo} size={28} />

@@ -29,10 +29,12 @@ export async function generateMetadata({
 
 export default async function ThreadPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ from?: string }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { from }] = await Promise.all([params, searchParams]);
   if (!Number.isInteger(Number(id))) notFound();
 
   const [post, me, comments] = await Promise.all([
@@ -48,6 +50,13 @@ export default async function ThreadPage({
       ? projects?.find((p) => p.id === post.parent_id)
       : undefined;
   const canModify = !!me && (me.is_admin || me.id === post.author_id);
+
+  // A project page links here with ?from=project — send those readers back to
+  // the project, not to the forum index they never came from.
+  const back =
+    from === "project" && project
+      ? { href: `/projects/${project.id}`, label: project.name }
+      : { href: "/forum", label: "Forum" };
 
   const threadUrl = `${SITE_URL}/forum/${post.id}`;
   const person = (name: string, authorId: number | null) => ({
@@ -101,8 +110,8 @@ export default async function ThreadPage({
       />
       <MarkSeen kind="forum" at={post.updated_at} />
       <div className="pt-4">
-        <Link href="/forum" className="text-sm text-accent hover:underline">
-          ← Forum
+        <Link href={back.href} className="text-sm text-accent hover:underline">
+          ← {back.label}
         </Link>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight">{post.name}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
