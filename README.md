@@ -29,15 +29,8 @@ with the Go/Gin backend in the `anoweb` repo.
 
 </div>
 
-**Added**
-
-- **A loading state while paging.** Turning a page only changes `?page=`, which stays inside the same route segment, so `app/loading.tsx` never fires the way it does when you move between sections — the old page just sat there until the API answered. `<PendingList>` (`src/components/list/`) now swaps the list for that same spinner while a pager link is in flight, on Forum, Projects, Blog and a project's Discussions.
-- The pending signal comes from Next 16's `useLinkStatus()`: every `<Chip>` renders a `<PendingSignal />` inside its `<Link>`, which reports up to the enclosing `<PendingList>`. Chips outside a list find no context and do nothing. It's a counter rather than a flag — clicking a second chip starts its pending state before the first one's cleanup runs — and the list is hidden with CSS rather than unmounted, since the clicked link has to stay mounted to keep reporting.
-- `<Spinner>` moved into `src/components/ui.tsx` so the route-level fallback and the in-place one are literally the same component.
-
-**Changed**
-
-- **The Projects list is ranked by its newest discussion**, and the "New" badge follows the same rule. No change on this side — the backend now stamps a project's `updated_at` whenever one of its threads is posted or edited, and sorting, the badge and `<MarkSeen>` all already read that field.
+- **Loading state while paging.** Changing `?page=` stays inside the same route segment, so `app/loading.tsx` never fired. `<PendingList>` (`src/components/list/`) now swaps the list for the shared `<Spinner>` while a pager link is in flight — on Forum, Projects, Blog and a project's Discussions — driven by Next 16's `useLinkStatus()` reported from each `<Chip>`.
+- **Projects rank by their newest discussion**, and the "New" badge follows: the backend now stamps a project's `updated_at` on every thread post or edit, which sorting, the badge and `<MarkSeen>` already read.
 
 ### v1.3 — 2026-08-17
 
@@ -49,19 +42,9 @@ with the Go/Gin backend in the `anoweb` repo.
 
 </div>
 
-**Added**
-
-- **Sorting on the Forum and Projects lists** — A–Z / Z–A and Newest / Oldest, as plain links, so the whole thing works without client JS. `<SortControls>` (`src/components/list/`) mirrors the backend's per-key default direction, and re-sorting resets to page 1: offset 30 of an A–Z list has nothing to do with offset 30 of a by-date list.
-- **Pagination at 10 rows per page** on Forum, Projects, Blog and a project's Discussions. `<Pagination>` renders first/last plus a window around the current page, and collapses the gaps to an ellipsis.
-- **The forum's project filter now round-trips to the backend** (`?project=`), so the pager counts the filtered set rather than the whole one. Filter chips and sort controls share the pill styling via `<Chip>`.
-- `src/lib/query.ts` — `buildQuery()` / `pageParam()` / `PAGE_SIZE` for assembling and reading these URLs. A `0` is a real value here: `project=0` means "general".
-
-**Changed**
-
-- **"New" badges now track edits, not just new items.** The `seen_<kind>` cookie holds a unix-seconds watermark of the newest `updated_at` the visitor has opened (`getSeenAt`), and `isFresh()` lights the pill for anything changed inside a 3-day window and after that mark. A thread, project or post that gets edited lights up again — the previous id watermark could only ever notice brand-new rows. Old id-valued cookies are recognised as stale and ignored.
-- Every list badges **one row at a time** — the newest record in the current view. It's resolved with its own request rather than by scanning the page, because under A–Z (or on page 2) the page's top row isn't the newest record. Forum and Projects ask for `sort=updated&order=desc&page_size=1`, and Forum's lookup carries the same `?project=` filter as the list so each filtered view badges its own newest thread; Blog reuses `/api/blog/recent`, which the header already fetches.
-- Projects join Blog and Forum in carrying the watermark: `<MarkSeen kind="projects">` on the project page, a "New" pill on the newest project card, and a matching dot in the header nav.
-- The forum list's timestamp column and freshness both read `updated_at`; `newestWithin()` is gone, replaced by `isFresh()`.
+- **Sorting and paging.** A–Z / Newest controls on Forum and Projects; Forum, Projects, Blog and a project's Discussions paged at 10 rows. `<SortControls>`, `<Pagination>` and `<Chip>` are plain links, so everything works without client JS, and the forum's project filter round-trips to the backend as `?project=` so the pager counts the filtered set. URL helpers live in `src/lib/query.ts`.
+- **"New" badges track edits.** The `seen_<kind>` cookie holds a unix-seconds `updated_at` watermark and `isFresh()` lights anything changed within 3 days after that mark; an edited thread, project or post lights up again. Old id-valued cookies are ignored.
+- **One badge per list** — the newest record in the current view, resolved by its own `sort=updated&order=desc&page_size=1` lookup (Blog reuses `/api/blog/recent`), so an A–Z or page-2 view never badges the wrong row. Projects join Blog and Forum with `<MarkSeen kind="projects">` and a header dot.
 
 ### v1.2 — 2026-08-17
 
