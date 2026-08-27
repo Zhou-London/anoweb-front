@@ -48,6 +48,12 @@ exclusively through `/api/*`.
   `sort=updated` and the badge follow the forum. Nothing to do on this side —
   just don't reintroduce a client-side "newest project" computed from anything
   else.
+- **CV downloads** are counted by the backend: the hero's `<ResumeButton>`
+  (`src/components/home/ResumeButton.tsx`) renders the count from
+  `GET /api/resume/downloads` and `POST`s `/api/resume/download` on click while
+  the browser follows the Drive link as usual. The owner's own downloads come
+  back uncounted (same rule as blog views), so the number won't move when you
+  test it signed in as admin.
 - Design tokens are CSS variables in `src/app/globals.css`, exposed to Tailwind
   as `bg`/`surface`/`surface-2`/`border`/`fg`/`muted`/`accent`/`accent-soft`/
   `accent-fg`/`danger`/`success`. Shared primitives: `src/components/ui.tsx`,

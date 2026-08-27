@@ -9,9 +9,9 @@ import type {
   Post,
   Profile,
   Project,
+  ResumeStats,
 } from "@/lib/api/types";
 import {
-  buttonStyles,
   Card,
   CoverImage,
   EmptyState,
@@ -20,6 +20,7 @@ import {
 } from "@/components/ui";
 import SkillCards from "@/components/home/SkillCards";
 import ForumTicker from "@/components/home/ForumTicker";
+import ResumeButton from "@/components/home/ResumeButton";
 import { formatCount, formatDate, formatMonth } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
@@ -35,7 +36,7 @@ interface OverallStats {
 }
 
 export default async function HomePage() {
-  const [profile, skills, projects, blogs, latest, stats, experiences, educations, posts] =
+  const [profile, skills, projects, blogs, latest, stats, experiences, educations, posts, resume] =
     await Promise.all([
       tryGet<Profile>("/api/profile"),
       tryGet<CoreSkill[]>("/api/core-skill"),
@@ -46,6 +47,7 @@ export default async function HomePage() {
       tryGet<{ experience: Experience[] }>("/api/experience"),
       tryGet<Education[]>("/api/education"),
       tryGet<Post[]>("/api/post"),
+      tryGet<ResumeStats>("/api/resume/downloads"),
     ]);
   const exps = experiences?.experience ?? [];
   // /api/post sorts by updated_at; the ticker wants the latest by publish date.
@@ -101,28 +103,13 @@ export default async function HomePage() {
           </h1>
           {profile?.bio && <p className="mt-4 text-lg text-muted">{profile.bio}</p>}
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3 md:justify-start">
-            <LinkButton href="/forum">Visit the forum</LinkButton>
+            <ResumeButton href={RESUME_URL} downloads={resume?.downloads ?? null} />
+            <LinkButton href="/forum" variant="secondary">
+              Visit the forum
+            </LinkButton>
             <LinkButton href="/blog" variant="secondary">
               Read the blog
             </LinkButton>
-            <a href={RESUME_URL} className={buttonStyles.secondary}>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden
-              >
-                <path d="M12 4v11" />
-                <path d="M7 10l5 5 5-5" />
-                <path d="M5 20h14" />
-              </svg>
-              Download CV
-            </a>
           </div>
           {stats && (
             <p className="mt-6 text-sm text-muted">

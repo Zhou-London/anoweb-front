@@ -34,6 +34,11 @@ export interface Profile {
   bio: string;
 }
 
+/** GET /api/resume/downloads and POST /api/resume/download. */
+export interface ResumeStats {
+  downloads: number;
+}
+
 export interface Experience {
   id: number;
   company: string;
