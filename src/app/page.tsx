@@ -10,13 +10,24 @@ import type {
   Profile,
   Project,
 } from "@/lib/api/types";
-import { Card, CoverImage, EmptyState, LinkButton, SectionTitle } from "@/components/ui";
+import {
+  buttonStyles,
+  Card,
+  CoverImage,
+  EmptyState,
+  LinkButton,
+  SectionTitle,
+} from "@/components/ui";
 import SkillCards from "@/components/home/SkillCards";
 import ForumTicker from "@/components/home/ForumTicker";
 import { formatCount, formatDate, formatMonth } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
 const OWNER_PHOTO = "/image/profile-img.png";
+// Public Drive file. The direct-download form saves the PDF instead of
+// opening the Drive viewer.
+const RESUME_URL =
+  "https://drive.google.com/uc?export=download&id=115lqLM3xkYMkEEYvyTLLdAaKv7Lsh1oJ";
 
 interface OverallStats {
   total_users: number;
@@ -94,6 +105,24 @@ export default async function HomePage() {
             <LinkButton href="/blog" variant="secondary">
               Read the blog
             </LinkButton>
+            <a href={RESUME_URL} className={buttonStyles.secondary}>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden
+              >
+                <path d="M12 4v11" />
+                <path d="M7 10l5 5 5-5" />
+                <path d="M5 20h14" />
+              </svg>
+              Download CV
+            </a>
           </div>
           {stats && (
             <p className="mt-6 text-sm text-muted">
