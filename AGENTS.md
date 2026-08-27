@@ -58,9 +58,26 @@ exclusively through `/api/*`.
 
 Production runs as a Docker container (standalone Next output, port 3000)
 behind Caddy, defined in `/home/Zhou/apps/anoweb/docker-compose.yml` on the
-deploy host. Rebuild with:
-`cd /home/Zhou/apps/anoweb && docker compose up -d --build frontend`
-(builds the Next.js image from this repo and restarts the `anoweb-front`
-container).
+deploy host. The image is built from **this working tree** (`build.context`
+points here), so whatever is checked out — committed or not — is what ships.
+
+Roll out the frontend only (backend, MySQL and Caddy keep running):
+
+```sh
+cd /home/Zhou/apps/anoweb
+docker compose build frontend            # runs `next build` inside the image
+docker compose up -d --no-deps frontend  # recreate anoweb-front from it
+```
+
+Two steps on purpose: on Compose 2.37.1 the combined
+`up -d --build frontend` builds the image but does **not** recreate the running
+container, so the old code keeps serving. Then verify:
+
+```sh
+docker inspect anoweb-front --format '{{.Image}}'  # same sha as "writing image" in the build log
+docker logs anoweb-front --tail 5                   # "✓ Ready"
+curl -s https://zhouzhouzhang.co.uk/ | grep -c '<text from the change>'
+```
+
 Portable examples for other machines: `deploy/docker-compose.example.yml`,
 `deploy/Caddyfile.example`, `.env.example`.

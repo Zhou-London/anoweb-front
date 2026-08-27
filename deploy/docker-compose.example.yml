@@ -4,6 +4,11 @@
 # build context paths and domain, create a .env (see .env.example in both
 # repos), then:  docker compose up -d --build
 #
+# Roll out a change to one service later (the others keep running):
+#   docker compose build frontend && docker compose up -d --no-deps frontend
+# Build and recreate separately: on Compose 2.37 `up -d --build` alone builds
+# the image but does not recreate a running container from it.
+#
 # Expected runtime directory layout:
 #   docker-compose.yml     this file
 #   .env                   backend runtime config (also read by compose)

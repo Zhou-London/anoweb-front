@@ -122,11 +122,21 @@ app works against a locally running backend without CORS.
 ## Deployment (Docker)
 
 The `Dockerfile` builds a standalone production image (`node server.js`,
-port 3000). Deploy behind Caddy together with the backend:
+port 3000). Deploy behind Caddy together with the backend — first start:
 
 ```sh
-docker compose up -d --build frontend
+docker compose up -d --build
 ```
+
+Redeploy the frontend after a change (the other services keep running):
+
+```sh
+docker compose build frontend && docker compose up -d --no-deps frontend
+```
+
+Build and recreate are separate steps on purpose: on Compose 2.37 the combined
+`up -d --build frontend` builds the image but leaves the running container on
+the old one.
 
 See `deploy/docker-compose.example.yml` and `deploy/Caddyfile.example` for a
 complete example stack (Caddy → frontend/backend → MySQL). Caddy routes
