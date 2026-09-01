@@ -14,7 +14,7 @@ import SortControls, {
   type SortKey,
 } from "@/components/list/SortControls";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
-import { firstImageUrl, formatDate, isFresh, markdownSnippet } from "@/lib/format";
+import { contentSnippet, firstImageUrl, formatDate, isFresh } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Forum",
@@ -135,7 +135,7 @@ export default async function ForumPage({
         {threads.length > 0 ? (
           <div className="space-y-3">
             {threads.map((t) => {
-              const cover = firstImageUrl(t.content_md);
+              const cover = firstImageUrl(t.content_md, t.format);
               return (
                 <Link key={t.id} href={`/forum/${t.id}`} className="group block">
                   <Card className="flex gap-3 !p-4 transition-colors group-hover:border-accent">
@@ -169,7 +169,7 @@ export default async function ForumPage({
                           </span>
                         )}
                         <span className="line-clamp-1 text-sm text-muted">
-                          {markdownSnippet(t.content_md)}
+                          {contentSnippet(t.content_md, t.format)}
                         </span>
                       </div>
                     </div>

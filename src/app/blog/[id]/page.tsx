@@ -3,15 +3,16 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { BlogWithLikeStatus } from "@/lib/api/types";
-import Markdown from "@/components/Markdown";
+import Content from "@/components/Content";
 import MarkSeen from "@/components/MarkSeen";
 import LikeButton from "@/components/blog/LikeButton";
 import ViewPing from "@/components/blog/ViewPing";
-import { formatCount, formatDate } from "@/lib/format";
+import { contentSnippet, formatCount, formatDate } from "@/lib/format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
-function excerpt(md: string, length = 160): string {
-  return md
+function excerpt(content: string, format?: string, length = 160): string {
+  if (format === "html") return contentSnippet(content, format, length);
+  return content
     .replace(/[#*_>`[\]()!-]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
@@ -28,12 +29,12 @@ export async function generateMetadata({
   if (!blog) return { title: "Blog" };
   return {
     title: blog.title,
-    description: excerpt(blog.content_md),
+    description: excerpt(blog.content_md, blog.format),
     alternates: { canonical: `/blog/${id}` },
     openGraph: {
       type: "article",
       title: blog.title,
-      description: excerpt(blog.content_md),
+      description: excerpt(blog.content_md, blog.format),
       images: blog.image_url ? [blog.image_url] : undefined,
       publishedTime: blog.created_at,
       modifiedTime: blog.updated_at,
@@ -107,7 +108,7 @@ export default async function BlogDetailPage({
         />
       )}
       <div className="mt-8">
-        <Markdown>{blog.content_md}</Markdown>
+        <Content format={blog.format}>{blog.content_md}</Content>
       </div>
       <div className="mt-10 border-t border-border pt-6">
         <LikeButton

@@ -3,14 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
-import type { Post, Project } from "@/lib/api/types";
+import type { ContentFormat, Post, Project } from "@/lib/api/types";
 import { buttonStyles, Card, EmptyState } from "@/components/ui";
 import { Field, FormError, Input } from "@/components/form";
 import MarkdownEditor from "@/components/MarkdownEditor";
+import FileImportButton from "@/components/FileImportButton";
+import HtmlDocCard from "@/components/HtmlDocCard";
 import { formatDate } from "@/lib/format";
 import DeleteButton from "./DeleteButton";
 
-const CONTENT_MAX = 7500;
+const CONTENT_MAX = 30000;
 
 const selectClass =
   "w-full rounded-lg border border-border bg-bg px-3.5 py-2.5 text-sm outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent-soft";
@@ -27,6 +29,7 @@ export default function PostsManager({
   const [parentId, setParentId] = useState("0");
   const [name, setName] = useState("");
   const [contentMd, setContentMd] = useState("");
+  const [format, setFormat] = useState<ContentFormat>("markdown");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +38,7 @@ export default function PostsManager({
     setParentId("0");
     setName("");
     setContentMd("");
+    setFormat("markdown");
   };
 
   const startEdit = (post: Post) => {
@@ -42,6 +46,7 @@ export default function PostsManager({
     setEditingId(post.id);
     setName(post.name);
     setContentMd(post.content_md);
+    setFormat(post.format ?? "markdown");
   };
 
   const submit = async (e: React.FormEvent) => {
@@ -52,12 +57,12 @@ export default function PostsManager({
       if (editingId !== null) {
         await api("/api/post", {
           method: "PUT",
-          body: { id: editingId, name, content_md: contentMd },
+          body: { id: editingId, name, content_md: contentMd, format },
         });
       } else {
         await api("/api/post", {
           method: "POST",
-          body: { parent_id: Number(parentId), name, content_md: contentMd },
+          body: { parent_id: Number(parentId), name, content_md: contentMd, format },
         });
       }
       reset();
@@ -115,22 +120,41 @@ export default function PostsManager({
               required
             />
           </Field>
-          <Field label="Content (Markdown)" htmlFor="post-content">
-            <MarkdownEditor
-              id="post-content"
-              value={contentMd}
-              onChange={setContentMd}
-              rows={8}
-              maxLength={CONTENT_MAX}
-              imageUpload
-              onError={setError}
-            />
+          <Field label="Content" htmlFor="post-content">
+            {format === "html" ? (
+              <HtmlDocCard
+                content={contentMd}
+                onRemove={() => {
+                  setFormat("markdown");
+                  setContentMd("");
+                }}
+              />
+            ) : (
+              <MarkdownEditor
+                id="post-content"
+                value={contentMd}
+                onChange={setContentMd}
+                rows={8}
+                maxLength={CONTENT_MAX}
+                imageUpload
+                onError={setError}
+              />
+            )}
           </Field>
           <FormError>{error}</FormError>
           <div className="flex gap-3">
             <button type="submit" disabled={busy} className={buttonStyles.primary}>
               {editingId !== null ? "Save" : "Create"}
             </button>
+            <FileImportButton
+              value={contentMd}
+              onChange={setContentMd}
+              format={format}
+              onFormatChange={setFormat}
+              maxLength={CONTENT_MAX}
+              htmlUpload
+              onError={setError}
+            />
             {editingId !== null && (
               <button
                 type="button"

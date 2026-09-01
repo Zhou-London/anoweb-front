@@ -3,18 +3,28 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/api/client";
-import type { Post, Project } from "@/lib/api/types";
+import type { ContentFormat, Post, Project } from "@/lib/api/types";
 import { buttonStyles } from "@/components/ui";
 import { Field, FormError, Input } from "@/components/form";
 import MarkdownEditor from "@/components/MarkdownEditor";
+import FileImportButton from "@/components/FileImportButton";
+import HtmlDocCard from "@/components/HtmlDocCard";
 
-const CONTENT_LIMIT = 7500;
+const CONTENT_LIMIT = 30000;
 
-export default function NewThreadForm({ projects }: { projects: Project[] }) {
+export default function NewThreadForm({
+  projects,
+  htmlUpload = false,
+}: {
+  projects: Project[];
+  /** Admin viewers may attach a raw HTML document as the post body. */
+  htmlUpload?: boolean;
+}) {
   const router = useRouter();
   const [projectId, setProjectId] = useState(0);
   const [name, setName] = useState("");
   const [content, setContent] = useState("");
+  const [format, setFormat] = useState<ContentFormat>("markdown");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -29,7 +39,7 @@ export default function NewThreadForm({ projects }: { projects: Project[] }) {
     try {
       const post = await api<Post>("/api/post", {
         method: "POST",
-        body: { parent_id: projectId, name: name.trim(), content_md: content },
+        body: { parent_id: projectId, name: name.trim(), content_md: content, format },
       });
       router.push(`/forum/${post.id}`);
       router.refresh();
@@ -66,23 +76,44 @@ export default function NewThreadForm({ projects }: { projects: Project[] }) {
           required
         />
       </Field>
-      <Field label="Content (Markdown)" htmlFor="content">
-        <MarkdownEditor
-          id="content"
-          value={content}
-          onChange={setContent}
-          rows={12}
-          maxLength={CONTENT_LIMIT}
-          placeholder="Write your post…"
-          required
-          imageUpload
-          onError={setError}
-        />
+      <Field label="Content" htmlFor="content">
+        {format === "html" ? (
+          <HtmlDocCard
+            content={content}
+            onRemove={() => {
+              setFormat("markdown");
+              setContent("");
+            }}
+          />
+        ) : (
+          <MarkdownEditor
+            id="content"
+            value={content}
+            onChange={setContent}
+            rows={12}
+            maxLength={CONTENT_LIMIT}
+            placeholder="Write your post…"
+            required
+            imageUpload
+            onError={setError}
+          />
+        )}
       </Field>
       <FormError>{error}</FormError>
-      <button type="submit" disabled={busy} className={buttonStyles.primary}>
-        {busy ? "Posting…" : "Post"}
-      </button>
+      <div className="flex gap-3">
+        <button type="submit" disabled={busy} className={buttonStyles.primary}>
+          {busy ? "Posting…" : "Post"}
+        </button>
+        <FileImportButton
+          value={content}
+          onChange={setContent}
+          format={format}
+          onFormatChange={setFormat}
+          maxLength={CONTENT_LIMIT}
+          htmlUpload={htmlUpload}
+          onError={setError}
+        />
+      </div>
     </form>
   );
 }

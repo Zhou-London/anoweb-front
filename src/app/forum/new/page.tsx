@@ -20,7 +20,7 @@ export default async function NewThreadPage() {
       <h1 className="pt-4 text-3xl font-semibold tracking-tight">
         New discussion
       </h1>
-      <NewThreadForm projects={projects} />
+      <NewThreadForm projects={projects} htmlUpload={me.is_admin} />
     </div>
   );
 }

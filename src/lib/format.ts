@@ -37,10 +37,12 @@ export function isFresh(
 }
 
 const IMAGE_MD = /!\[[^\]]*\]\(\s*(\S+?)\s*(?:"[^"]*")?\)/;
+const IMAGE_HTML = /<img[^>]*\ssrc=["']([^"']+)["']/i;
 
-/** URL of the first markdown image in the text, if any. */
-export function firstImageUrl(md: string): string | null {
-  return md.match(IMAGE_MD)?.[1] ?? null;
+/** URL of the first image in the body, markdown or HTML syntax by format. */
+export function firstImageUrl(content: string, format?: string): string | null {
+  const re = format === "html" ? IMAGE_HTML : IMAGE_MD;
+  return content.match(re)?.[1] ?? null;
 }
 
 /** One-line plain-text preview: images and markdown punctuation removed. */
@@ -51,6 +53,25 @@ export function markdownSnippet(md: string, max = 140): string {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
+}
+
+/** One-line plain-text preview of a body in either format. HTML bodies are
+ * raw uploaded documents, so drop style/script/head blocks (their text is
+ * code, not prose) before stripping tags. */
+export function contentSnippet(
+  content: string,
+  format?: string,
+  max = 140,
+): string {
+  if (format === "html") {
+    return content
+      .replace(/<(style|script|head)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, max);
+  }
+  return markdownSnippet(content, max);
 }
 
 export function formatCount(n: number): string {

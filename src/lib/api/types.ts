@@ -82,10 +82,15 @@ export interface CoreSkill {
   updated_at: string;
 }
 
+/** How a post/blog body is stored: markdown as written, or HTML the backend
+ * sanitised at save time. Missing on rows cached before the field existed. */
+export type ContentFormat = "markdown" | "html";
+
 export interface Blog {
   id: number;
   title: string;
   content_md: string;
+  format?: ContentFormat;
   image_url: string;
   views: number;
   likes_count: number;
@@ -113,6 +118,7 @@ export interface Post {
   parent_type: string; // "project" | "general"
   name: string;
   content_md: string;
+  format?: ContentFormat;
   author_id: number | null;
   author_name: string;
   author_photo: string;

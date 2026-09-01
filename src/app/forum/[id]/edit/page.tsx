@@ -30,7 +30,7 @@ export default async function EditThreadPage({
       <h1 className="pt-4 text-3xl font-semibold tracking-tight">
         Edit discussion
       </h1>
-      <EditThreadForm post={post} />
+      <EditThreadForm post={post} htmlUpload={me.is_admin} />
     </div>
   );
 }

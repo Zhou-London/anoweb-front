@@ -19,6 +19,21 @@ with the Go/Gin backend in the `anoweb` repo.
 
 ## Release notes
 
+### v1.5 — 2026-09-01
+
+<div align="center">
+
+![Formats](https://img.shields.io/badge/editor-markdown%20only-6366F1?style=flat-square)
+![Import](https://img.shields.io/badge/upload-.md%20%2F%20.html%20(admin)-06B6D4?style=flat-square)
+![Raw](https://img.shields.io/badge/html-rendered%20as--is-F59E0B?style=flat-square)
+
+</div>
+
+- **Upload file.** An Upload file button (`<FileImportButton>`, next to each form's submit) loads a `.md` file as editor text; for admins it also accepts a `.html` file (max 1MB) whose raw text becomes the body — shown as an attachment card (`<HtmlDocCard>`) in place of the editor, since HTML is never hand-written or previewed. Wired into the thread forms and the Posts/Blogs managers; announcements untouched.
+- **Format-aware rendering.** `<Content>` renders markdown through `react-markdown`, and an html body by injecting it as-is — the backend only accepts the format from admins, so the page trusts what it reads. Forum snippets and meta descriptions strip tags (and style/script blocks) from HTML bodies; thumbnails read the first `<img>`.
+- `Post`/`Blog` carry an optional `format` field (`"markdown" | "html"`), sent with every create/edit.
+- Markdown limits: posts 30,000 chars, blogs 60,000 (matching the backend, which now counts characters rather than bytes).
+
 ### v1.4 — 2026-08-17
 
 <div align="center">

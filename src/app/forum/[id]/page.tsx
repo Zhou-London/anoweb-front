@@ -3,13 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { Comment, Post, Project } from "@/lib/api/types";
-import Markdown from "@/components/Markdown";
+import Content from "@/components/Content";
 import MarkSeen from "@/components/MarkSeen";
 import ThreadActions from "@/components/forum/ThreadActions";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
 import Comments from "@/components/forum/Comments";
 import { Badge } from "@/components/ui";
-import { formatDate } from "@/lib/format";
+import { contentSnippet, formatDate } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
 export async function generateMetadata({
@@ -22,7 +22,7 @@ export async function generateMetadata({
   if (!post) return { title: "Discussion" };
   return {
     title: post.name,
-    description: post.content_md.replace(/[#*_>`]/g, " ").slice(0, 160),
+    description: contentSnippet(post.content_md, post.format, 160),
     alternates: { canonical: `/forum/${id}` },
   };
 }
@@ -90,7 +90,12 @@ export default async function ThreadPage({
     "@id": threadUrl,
     mainEntityOfPage: threadUrl,
     headline: post.name,
-    text: post.content_md,
+    // Search engines expect plain text here; an HTML body can be a whole
+    // uploaded document, so cap the excerpt instead of embedding it twice.
+    text:
+      post.format === "html"
+        ? contentSnippet(post.content_md, post.format, 500)
+        : post.content_md,
     datePublished: post.created_at,
     dateModified: post.updated_at,
     url: threadUrl,
@@ -132,7 +137,7 @@ export default async function ThreadPage({
         </div>
       </div>
       <div className="mt-8">
-        <Markdown>{post.content_md}</Markdown>
+        <Content format={post.format}>{post.content_md}</Content>
       </div>
       {canModify && (
         <div className="mt-10 border-t border-border pt-6">

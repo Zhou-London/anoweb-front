@@ -5,7 +5,9 @@ import Markdown from "@/components/Markdown";
 import { Textarea } from "@/components/form";
 import { uploadImage } from "@/lib/api/client";
 
-// Textarea with a Write/Preview toggle for markdown content.
+// Textarea with a Write/Preview toggle for markdown content. HTML-format
+// bodies never pass through here — they are admin-uploaded documents, shown
+// as an attachment card by the forms (see FileImportButton / HtmlDocCard).
 export default function MarkdownEditor({
   id,
   value,
