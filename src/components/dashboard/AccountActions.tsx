@@ -2,14 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LogOut, Trash2 } from "lucide-react";
+import { Button, toast } from "@nowquant/nqui";
+import ConfirmButton from "@/components/ConfirmDialog";
 import { api } from "@/lib/api/client";
-import { buttonStyles } from "@/components/ui";
-import { FormError } from "@/components/form";
 
 export default function AccountActions() {
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const logout = async () => {
@@ -24,60 +23,33 @@ export default function AccountActions() {
   };
 
   const deleteAccount = async () => {
-    setBusy(true);
-    setError("");
     try {
       await api("/api/auth/delete-account", { method: "DELETE" });
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete account.");
-      setBusy(false);
+      toast.error(err instanceof Error ? err.message : "Failed to delete account.");
+      throw err;
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={logout}
-          disabled={busy}
-          className={buttonStyles.secondary}
-        >
-          Sign out
-        </button>
-        {!confirming ? (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-            className={buttonStyles.danger}
-          >
-            Delete account
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={deleteAccount}
-              disabled={busy}
-              className={`${buttonStyles.danger} !bg-danger !text-white`}
-            >
-              Confirm delete — this is permanent
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              disabled={busy}
-              className={buttonStyles.ghost}
-            >
-              Cancel
-            </button>
-          </>
-        )}
-      </div>
-      <FormError>{error}</FormError>
+    <div className="flex flex-wrap gap-2">
+      <Button variant="outline" onPress={logout} isLoading={busy} startContent={<LogOut />}>
+        Sign out
+      </Button>
+      <ConfirmButton
+        variant="outline"
+        color="error"
+        title="Delete your account?"
+        description="Your account, sessions, activity records and likes are removed. This cannot be undone."
+        confirmLabel="Delete account"
+        onConfirm={deleteAccount}
+        isDisabled={busy}
+        startContent={<Trash2 />}
+      >
+        Delete account
+      </ConfirmButton>
     </div>
   );
 }

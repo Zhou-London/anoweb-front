@@ -1,4 +1,4 @@
-import Chip from "./Chip";
+import SortSelect from "./SortSelect";
 
 export type SortKey = "name" | "updated";
 export type SortDir = "asc" | "desc";
@@ -7,11 +7,13 @@ export type SortDir = "asc" | "desc";
  * backend, so the first click gives the same order the API would. */
 const defaultDir: Record<SortKey, SortDir> = { name: "asc", updated: "desc" };
 
-/** The chip says what you'd be looking at, not what the click does. */
-const labels: Record<SortKey, Record<SortDir, string>> = {
-  name: { asc: "A–Z", desc: "Z–A" },
-  updated: { asc: "Oldest", desc: "Newest" },
-};
+/** Every order the backend whitelists, in display order. */
+const OPTIONS: { sort: SortKey; order: SortDir; label: string }[] = [
+  { sort: "updated", order: "desc", label: "Newest" },
+  { sort: "updated", order: "asc", label: "Oldest" },
+  { sort: "name", order: "asc", label: "A–Z" },
+  { sort: "name", order: "desc", label: "Z–A" },
+];
 
 /** Narrows ?sort= / ?order= to the pair the backend whitelists. */
 export function parseSort(
@@ -36,33 +38,14 @@ export default function SortControls({
    * an A-Z list is nowhere near the row at offset 30 of a by-date list. */
   hrefFor: (sort: SortKey, order: SortDir) => string;
 }) {
-  const keys: SortKey[] = ["updated", "name"];
-
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted">Sort</span>
-      {keys.map((key) => {
-        const active = key === sort;
-        // Clicking the active chip flips it; an inactive one starts at its
-        // natural direction.
-        const next: SortDir = active
-          ? order === "asc"
-            ? "desc"
-            : "asc"
-          : defaultDir[key];
-        const shown = labels[key][active ? order : defaultDir[key]];
-        return (
-          <Chip
-            key={key}
-            href={hrefFor(key, next)}
-            active={active}
-            ariaCurrent={active ? "true" : undefined}
-            ariaLabel={`Sort by ${labels[key][next]}`}
-          >
-            {shown}
-          </Chip>
-        );
-      })}
-    </div>
+    <SortSelect
+      selected={`${sort}-${order}`}
+      options={OPTIONS.map((o) => ({
+        id: `${o.sort}-${o.order}`,
+        href: hrefFor(o.sort, o.order),
+        label: o.label,
+      }))}
+    />
   );
 }

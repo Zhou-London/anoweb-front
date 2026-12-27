@@ -1,8 +1,20 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import {
+  Card,
+  Cell,
+  Column,
+  EmptyState,
+  KpiCard,
+  Row,
+  Table,
+  TableBody,
+  TableContainer,
+  TableHeader,
+} from "@nowquant/nqui";
 import { requireAdmin, tryGet } from "@/lib/api/server";
 import type { TrackingRecord } from "@/lib/api/types";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
+import { SectionTitle } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -43,114 +55,100 @@ export default async function AdminOverviewPage() {
   const sessions = (records ?? []).slice(0, 20);
 
   return (
-    <div className="space-y-10">
-      <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
-
+    <div className="space-y-8">
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        <Stat label="Total users" value={overall?.total_users ?? 0} />
-        <Stat label="Visitors ever" value={overall?.unique_visitors_ever ?? 0} />
-        <Stat label="Visitors (24h)" value={overall?.unique_visitors_24h ?? 0} />
-        <Stat
-          label="Registered (24h)"
-          value={overall?.registered_visitors_24h ?? 0}
-        />
-        <Stat label="Guests (24h)" value={overall?.guest_visitors_24h ?? 0} />
-        <Stat label="Active today" value={overall?.active_users_today ?? 0} />
-        <Stat
-          label="Total hours"
-          value={(overall?.total_hours ?? 0).toFixed(0)}
-        />
+        <KpiCard size="sm" label="Total users" value={overall?.total_users ?? 0} />
+        <KpiCard size="sm" label="Visitors ever" value={overall?.unique_visitors_ever ?? 0} />
+        <KpiCard size="sm" label="Visitors (24h)" value={overall?.unique_visitors_24h ?? 0} />
+        <KpiCard size="sm" label="Registered (24h)" value={overall?.registered_visitors_24h ?? 0} />
+        <KpiCard size="sm" label="Guests (24h)" value={overall?.guest_visitors_24h ?? 0} />
+        <KpiCard size="sm" label="Active today" value={overall?.active_users_today ?? 0} />
+        <KpiCard size="sm" label="Total hours" value={(overall?.total_hours ?? 0).toFixed(0)} />
       </div>
 
       <section>
         <SectionTitle>Signups (48h)</SectionTitle>
         {signupRows.length === 0 ? (
-          <EmptyState>No signups.</EmptyState>
+          <EmptyState size="sm" title="No signups" />
         ) : (
-          <Card className="!p-4">
-            <SimpleTable
-              head={["Hour", "Count"]}
-              rows={signupRows.map((r) => [r.hour, r.count])}
-            />
-          </Card>
+          <CountTable
+            label="Signups per hour"
+            head={["Hour", "Count"]}
+            rows={signupRows.map((r) => ({ id: r.hour, cells: [r.hour, r.count] }))}
+          />
         )}
       </section>
 
       <section>
         <SectionTitle>Daily active (30d)</SectionTitle>
         {dailyRows.length === 0 ? (
-          <EmptyState>No activity.</EmptyState>
+          <EmptyState size="sm" title="No activity" />
         ) : (
-          <Card className="!p-4">
-            <SimpleTable
-              head={["Date", "Count"]}
-              rows={dailyRows.map((r) => [formatDate(r.date) || r.date, r.count])}
-            />
-          </Card>
+          <CountTable
+            label="Daily active users"
+            head={["Date", "Count"]}
+            rows={dailyRows.map((r) => ({
+              id: r.date,
+              cells: [formatDate(r.date) || r.date, r.count],
+            }))}
+          />
         )}
       </section>
 
       <section>
         <SectionTitle>Recent sessions</SectionTitle>
         {sessions.length === 0 ? (
-          <EmptyState>No sessions.</EmptyState>
+          <EmptyState size="sm" title="No sessions" />
         ) : (
-          <Card className="!p-4">
-            <SimpleTable
-              head={["User", "Started", "Duration"]}
-              rows={sessions.map((s) => [
-                s.user_id ?? "—",
-                formatDate(s.start_time),
-                `${(s.duration / 60).toFixed(0)} min`,
-              ])}
-            />
-          </Card>
+          <CountTable
+            label="Recent sessions"
+            head={["User", "Started", "Duration"]}
+            rows={sessions.map((s) => ({
+              id: s.id,
+              cells: [s.user_id ?? "—", formatDate(s.start_time), `${(s.duration / 60).toFixed(0)} min`],
+            }))}
+          />
         )}
       </section>
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <Card className="!p-4 text-center">
-      <p className="text-2xl font-semibold">{value}</p>
-      <p className="mt-1 text-xs text-muted">{label}</p>
-    </Card>
-  );
-}
-
-function SimpleTable({
+/** First column is the row header; the last column is numeric. */
+function CountTable({
+  label,
   head,
   rows,
 }: {
+  label: string;
   head: string[];
-  rows: ReactNode[][];
+  rows: { id: string | number; cells: ReactNode[] }[];
 }) {
+  const last = head.length - 1;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted">
-            {head.map((h) => (
-              <th key={h} className="py-2 pr-4 font-medium">
+    <Card>
+      <TableContainer bare>
+        <Table aria-label={label} density="compact">
+          <TableHeader>
+            {head.map((h, i) => (
+              <Column key={h} isRowHeader={i === 0} align={i === last ? "end" : "start"}>
                 {h}
-              </th>
+              </Column>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((cells, i) => (
-            <tr key={i} className="border-b border-border last:border-0">
-              {cells.map((c, j) => (
-                <td key={j} className="py-2 pr-4">
-                  {c}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </TableHeader>
+          <TableBody>
+            {rows.map((r) => (
+              <Row key={r.id} id={r.id}>
+                {r.cells.map((c, i) => (
+                  <Cell key={i} numeric={i === last} align={i === last ? "end" : "start"}>
+                    {c}
+                  </Cell>
+                ))}
+              </Row>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    </Card>
   );
 }

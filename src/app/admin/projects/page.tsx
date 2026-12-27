@@ -7,14 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Projects",
 };
 
-export default async function AdminProjectsPage() {
+export default async function AdminProjectsManagerPage() {
   await requireAdmin();
   const projects = await tryGet<Project[]>("/api/project");
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
-      <ProjectsManager initial={projects ?? []} />
-    </div>
-  );
+  return <ProjectsManager initial={projects ?? []} />;
 }

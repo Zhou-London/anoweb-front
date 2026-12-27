@@ -54,11 +54,42 @@ exclusively through `/api/*`.
   the browser follows the Drive link as usual. The owner's own downloads come
   back uncounted (same rule as blog views), so the number won't move when you
   test it signed in as admin.
-- Design tokens are CSS variables in `src/app/globals.css`, exposed to Tailwind
-  as `bg`/`surface`/`surface-2`/`border`/`fg`/`muted`/`accent`/`accent-soft`/
-  `accent-fg`/`danger`/`success`. Shared primitives: `src/components/ui.tsx`,
-  forms: `src/components/form.tsx`, markdown: `src/components/Markdown.tsx`.
-- Aesthetic targets Google's visual style; keep UI copy terse.
+- **UI library: `@nowquant/nqui`** (the owner's own component library, built on
+  React Aria + Tailwind v4). Every control, card, chip, field, dialog, toast and
+  navigation element comes from it; do not hand-roll a primitive the library
+  has. `src/app/globals.css` imports `tailwindcss` and `@nowquant/nqui/theme.css`
+  and overrides only the palette inputs (`--nq-color-primary` = Google blue,
+  `--nq-font-*` = Geist from next/font). Use its token utilities
+  (`bg-surface`, `text-muted`, `text-subtle`, `border-border`,
+  `text-primary-text`, `bg-primary-soft`, …), its 7-step type scale
+  (`text-xs sm base xl 2xl 3xl 5xl` — other sizes emit no CSS), its spacing
+  steps (`1 2 4 6 8 12 16`) and breakpoints (`xs sm md lg xl`; no `2xl:`).
+  Dark mode is the `.dark` class: `<ThemeScript>` applies the stored scheme
+  before paint and the navbar's toggle calls `useTheme()`.
+- The library's dist is `"use client"`, so its components can be used directly
+  in server components as long as every prop is serializable. Anything that
+  needs a callback (the pager, forms, confirm dialogs) lives in a client
+  component. `buttonStyles()` is a client *function*: only call it from client
+  modules (`src/components/ui.tsx` is one for that reason).
+- `src/components/Providers.tsx` mounts `NquiProvider` with `navigate` wired to
+  `router.push` inside a transition. Every NQUI `Link`/`Card href`/`Tab href`
+  navigates client-side through it, `useNavigate()` is the imperative form, and
+  `useNavigationPending()` drives `<PendingList>`'s spinner while a filter,
+  sort or page change is in flight.
+- Sub-entries in use: `@nowquant/nqui/markdown` (`MarkdownViewer` for bodies,
+  `Markdown` for cards/comments — wrapped in `src/components/Markdown.tsx` with
+  remark-math, rehype-katex and rehype-highlight; hljs classes map to the
+  `--nq-syntax-*` tokens in globals.css) and `@nowquant/nqui/editor`
+  (`Composer`, the comment box only — its Tiptap StarterKit has no image node,
+  so long-form bodies keep the `TextArea`-based `<MarkdownEditor>` with
+  Write/Preview tabs and an `UploadButton`).
+- Feedback is toasts (`toast.success/error`), destructive actions go through
+  `<ConfirmButton>`/`<ConfirmDialog>` (`src/components/ConfirmDialog.tsx`), and
+  UI copy stays terse: layout explains usage, no helper sentences.
+- Admin pages render inside `<AdminShell>` (`Sidebar` + `SidebarTrigger` +
+  breadcrumb; the sidebar is a drawer below `md`), so they return the manager
+  only — the breadcrumb is the page title. Managers share `<ManagerForm>` and
+  `<ManagerList>`.
 
 ## Deployment
 

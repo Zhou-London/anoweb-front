@@ -1,20 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
+import { Heart } from "lucide-react";
+import { Avatar, Button, EmptyState, Link, ToggleButton, toast } from "@nowquant/nqui";
+import { Composer } from "@nowquant/nqui/editor";
+import ConfirmButton from "@/components/ConfirmDialog";
+import Markdown from "@/components/Markdown";
 import { api } from "@/lib/api/client";
 import type { Comment } from "@/lib/api/types";
-import { Avatar, buttonStyles } from "@/components/ui";
-import { FormError, Textarea } from "@/components/form";
 import { formatDate } from "@/lib/format";
-
-const CONTENT_LIMIT = 2000;
 
 interface Viewer {
   id: number;
   isAdmin: boolean;
 }
 
+/** Reply box: the composer with every control off is the reply-box shape.
+ * Controlled, so a failed submit keeps the draft. */
 function CommentForm({
   placeholder,
   busy,
@@ -28,43 +30,33 @@ function CommentForm({
   onCancel?: () => void;
   autoFocus?: boolean;
 }) {
-  const [content, setContent] = useState("");
+  const [draft, setDraft] = useState("");
 
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        if (await onSubmit(content)) setContent("");
+    <Composer
+      aria-label={placeholder}
+      placeholder={placeholder}
+      value={draft}
+      onChange={setDraft}
+      formatting={false}
+      attachments={false}
+      submitOnEnter
+      size="sm"
+      minRows={2}
+      autoFocus={autoFocus}
+      isSubmitting={busy}
+      submitLabel="Post"
+      onSubmit={async ({ value }) => {
+        if (await onSubmit(value)) setDraft("");
       }}
-      className="space-y-2"
-    >
-      <Textarea
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        rows={3}
-        maxLength={CONTENT_LIMIT}
-        placeholder={placeholder}
-        required
-        autoFocus={autoFocus}
-      />
-      <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={busy || !content.trim()}
-          className={buttonStyles.primary}
-        >
-          {busy ? "Posting…" : "Post"}
-        </button>
-        {onCancel && (
-          <button type="button" onClick={onCancel} className={buttonStyles.ghost}>
+      toolbarEnd={
+        onCancel && (
+          <Button variant="ghost" size="sm" onPress={onCancel}>
             Cancel
-          </button>
-        )}
-        <span className="ml-auto text-xs text-muted">
-          {content.length}/{CONTENT_LIMIT}
-        </span>
-      </div>
-    </form>
+          </Button>
+        )
+      }
+    />
   );
 }
 
@@ -79,8 +71,6 @@ export default function Comments({
 }) {
   const [comments, setComments] = useState<Comment[]>(initial);
   const [replyTo, setReplyTo] = useState<number | null>(null);
-  const [deleting, setDeleting] = useState<number | null>(null);
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const byId = new Map(comments.map((c) => [c.id, c]));
@@ -109,7 +99,6 @@ export default function Comments({
   };
 
   const submit = async (content: string, parentId: number | null) => {
-    setError("");
     setBusy(true);
     try {
       await api("/api/comment", {
@@ -120,7 +109,7 @@ export default function Comments({
       setReplyTo(null);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to post comment.");
+      toast.error(err instanceof Error ? err.message : "Failed to post comment.");
       return false;
     } finally {
       setBusy(false);
@@ -147,16 +136,12 @@ export default function Comments({
   };
 
   const remove = async (id: number) => {
-    setError("");
-    setBusy(true);
     try {
       await api(`/api/comment/${id}`, { method: "DELETE" });
       await refetch();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete comment.");
-    } finally {
-      setDeleting(null);
-      setBusy(false);
+      toast.error(err instanceof Error ? err.message : "Failed to delete comment.");
+      throw err;
     }
   };
 
@@ -164,72 +149,62 @@ export default function Comments({
     const parent = c.parent_id !== null ? byId.get(c.parent_id) : undefined;
     const canDelete = !!viewer && (viewer.isAdmin || viewer.id === c.author_id);
     return (
-      <div key={c.id} className={isReply ? "ml-10" : ""}>
-        <div className="flex gap-3">
-          <Avatar src={c.author_photo} name={c.author_name || "?"} size={isReply ? 26 : 32} />
+      <div key={c.id} className={isReply ? "ml-12" : ""}>
+        <div className="flex gap-4">
+          <Avatar
+            src={c.author_photo || undefined}
+            name={c.author_name || "?"}
+            size={isReply ? "xs" : "sm"}
+          />
           <div className="min-w-0 flex-1">
-            <p className="text-sm">
+            <p className="flex flex-wrap items-baseline gap-2 text-sm">
               <span className="font-medium">{c.author_name}</span>
               {isReply && parent && parent.parent_id !== null && (
-                <span className="text-muted"> ↪ {parent.author_name}</span>
+                <span className="text-muted">↪ {parent.author_name}</span>
               )}
-              <span className="ml-2 text-xs text-muted">
-                {formatDate(c.created_at)}
-              </span>
+              <span className="text-xs text-subtle">{formatDate(c.created_at)}</span>
             </p>
-            <p className="mt-1 whitespace-pre-wrap text-sm">{c.content}</p>
-            <div className="mt-1.5 flex items-center gap-4 text-xs">
-              <button
-                type="button"
-                onClick={() => toggleLike(c.id)}
-                aria-pressed={c.has_liked}
-                className={`inline-flex items-center gap-1 transition-colors ${
-                  c.has_liked ? "text-accent" : "text-muted hover:text-accent"
-                }`}
+            <Markdown breaks className="mt-1 text-sm">
+              {c.content}
+            </Markdown>
+            <div className="mt-1 flex items-center gap-1">
+              <ToggleButton
+                variant="soft"
+                color="primary"
+                size="sm"
+                radius="full"
+                isSelected={c.has_liked}
+                onChange={() => toggleLike(c.id)}
+                isDisabled={!viewer}
+                aria-label={c.has_liked ? "Unlike" : "Like"}
               >
-                <span aria-hidden>{c.has_liked ? "♥" : "♡"}</span>
-                {c.likes_count > 0 && c.likes_count}
-              </button>
+                <Heart className={c.has_liked ? "fill-current" : undefined} />
+                {c.likes_count > 0 && <span className="numeric">{c.likes_count}</span>}
+              </ToggleButton>
               {viewer && (
-                <button
-                  type="button"
-                  onClick={() => setReplyTo(replyTo === c.id ? null : c.id)}
-                  className="text-muted hover:text-accent"
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onPress={() => setReplyTo(replyTo === c.id ? null : c.id)}
                 >
                   Reply
-                </button>
+                </Button>
               )}
-              {canDelete &&
-                (deleting === c.id ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => remove(c.id)}
-                      disabled={busy}
-                      className="font-medium text-danger"
-                    >
-                      Confirm delete
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDeleting(null)}
-                      className="text-muted"
-                    >
-                      Cancel
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setDeleting(c.id)}
-                    className="text-muted hover:text-danger"
-                  >
-                    Delete
-                  </button>
-                ))}
+              {canDelete && (
+                <ConfirmButton
+                  variant="ghost"
+                  color="error"
+                  size="sm"
+                  title="Delete this comment?"
+                  confirmLabel="Delete"
+                  onConfirm={() => remove(c.id)}
+                >
+                  Delete
+                </ConfirmButton>
+              )}
             </div>
             {replyTo === c.id && (
-              <div className="mt-3">
+              <div className="mt-4">
                 <CommentForm
                   placeholder={`Reply to ${c.author_name}…`}
                   busy={busy}
@@ -247,8 +222,9 @@ export default function Comments({
 
   return (
     <section className="mt-12 border-t border-border pt-8">
-      <h2 className="text-lg font-semibold">
-        Comments{comments.length > 0 && ` (${comments.length})`}
+      <h2 className="flex items-center gap-2 text-xl font-semibold">
+        Comments
+        {comments.length > 0 && <span className="numeric text-muted">{comments.length}</span>}
       </h2>
 
       <div className="mt-4">
@@ -260,21 +236,15 @@ export default function Comments({
           />
         ) : (
           <p className="text-sm text-muted">
-            <Link
-              href={`/login?next=/forum/${postId}`}
-              className="text-accent hover:underline"
-            >
+            <Link href={`/login?next=/forum/${postId}`} variant="primary">
               Sign in
             </Link>{" "}
             to join the discussion.
           </p>
         )}
-        <div className="mt-2">
-          <FormError>{error}</FormError>
-        </div>
       </div>
 
-      <div className="mt-6 space-y-6">
+      <div className="mt-8 space-y-6">
         {roots.map((root) => (
           <div key={root.id} className="space-y-4">
             {renderComment(root, false)}
@@ -283,9 +253,7 @@ export default function Comments({
             )}
           </div>
         ))}
-        {comments.length === 0 && (
-          <p className="text-sm text-muted">No comments yet. Be the first.</p>
-        )}
+        {comments.length === 0 && <EmptyState size="sm" title="No comments yet" />}
       </div>
     </section>
   );

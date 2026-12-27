@@ -1,14 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button, Form, TextField, toast } from "@nowquant/nqui";
 import { api } from "@/lib/api/client";
 import type { ContentFormat, Post } from "@/lib/api/types";
-import { buttonStyles } from "@/components/ui";
-import { Field, FormError, Input } from "@/components/form";
 import MarkdownEditor from "@/components/MarkdownEditor";
 import FileImportButton from "@/components/FileImportButton";
 import HtmlDocCard from "@/components/HtmlDocCard";
+import { LinkButton } from "@/components/ui";
 
 const CONTENT_LIMIT = 30000;
 
@@ -24,14 +24,12 @@ export default function EditThreadForm({
   const [name, setName] = useState(post.name);
   const [content, setContent] = useState(post.content_md);
   const [format, setFormat] = useState<ContentFormat>(post.format ?? "markdown");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     if (!name.trim() || !content.trim()) {
-      setError("Title and content are required.");
+      toast.error("Title and content are required.");
       return;
     }
     setBusy(true);
@@ -43,49 +41,37 @@ export default function EditThreadForm({
       router.push(`/forum/${post.id}`);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save.");
+      toast.error(err instanceof Error ? err.message : "Failed to save.");
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={submit} className="space-y-5">
-      <Field label="Title" htmlFor="title">
-        <Input
-          id="title"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={200}
-          required
+    <Form onSubmit={submit} className="space-y-6">
+      <TextField label="Title" value={name} onChange={setName} maxLength={200} isRequired />
+      {format === "html" ? (
+        <HtmlDocCard
+          content={content}
+          onRemove={() => {
+            setFormat("markdown");
+            setContent("");
+          }}
         />
-      </Field>
-      <Field label="Content" htmlFor="content">
-        {format === "html" ? (
-          <HtmlDocCard
-            content={content}
-            onRemove={() => {
-              setFormat("markdown");
-              setContent("");
-            }}
-          />
-        ) : (
-          <MarkdownEditor
-            id="content"
-            value={content}
-            onChange={setContent}
-            rows={12}
-            maxLength={CONTENT_LIMIT}
-            required
-            imageUpload
-            onError={setError}
-          />
-        )}
-      </Field>
-      <FormError>{error}</FormError>
-      <div className="flex gap-3">
-        <button type="submit" disabled={busy} className={buttonStyles.primary}>
-          {busy ? "Saving…" : "Save"}
-        </button>
+      ) : (
+        <MarkdownEditor
+          label="Content"
+          value={content}
+          onChange={setContent}
+          rows={12}
+          maxLength={CONTENT_LIMIT}
+          isRequired
+          imageUpload
+        />
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" color="primary" isLoading={busy}>
+          Save
+        </Button>
         <FileImportButton
           value={content}
           onChange={setContent}
@@ -93,9 +79,11 @@ export default function EditThreadForm({
           onFormatChange={setFormat}
           maxLength={CONTENT_LIMIT}
           htmlUpload={htmlUpload}
-          onError={setError}
         />
+        <LinkButton href={`/forum/${post.id}`} variant="ghost">
+          Cancel
+        </LinkButton>
       </div>
-    </form>
+    </Form>
   );
 }

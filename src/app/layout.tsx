@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Providers from "@/components/Providers";
+import ThemeScript from "@/components/ThemeScript";
 import Header from "@/components/site/Header";
 import Footer from "@/components/site/Footer";
 import TrackingBeacon from "@/components/site/TrackingBeacon";
@@ -49,14 +51,17 @@ export default async function RootLayout({
   const me = await getCurrentUser();
 
   return (
+    // The theme script toggles `.dark` on <html> before hydration.
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable} h-full`}
     >
       <body className="flex min-h-screen flex-col">
+        <ThemeScript />
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-fg"
+          className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-foreground"
         >
           Skip to content
         </a>
@@ -71,14 +76,16 @@ export default async function RootLayout({
             }),
           }}
         />
-        <Header />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
-          {children}
-        </main>
-        <Footer />
-        <TrackingBeacon />
-        <CookieNotice />
-        {!me && <GuestPopup />}
+        <Providers>
+          <Header />
+          <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+            {children}
+          </main>
+          <Footer />
+          <TrackingBeacon />
+          <CookieNotice />
+          {!me && <GuestPopup />}
+        </Providers>
       </body>
     </html>
   );

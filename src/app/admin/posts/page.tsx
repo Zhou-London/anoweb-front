@@ -14,10 +14,5 @@ export default async function AdminPostsPage() {
     tryGet<Project[]>("/api/project"),
   ]);
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Forum posts</h1>
-      <PostsManager initial={posts ?? []} projects={projects ?? []} />
-    </div>
-  );
+  return <PostsManager initial={posts ?? []} projects={projects ?? []} />;
 }

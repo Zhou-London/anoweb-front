@@ -7,14 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Education",
 };
 
-export default async function AdminEducationsPage() {
+export default async function AdminEducationsManagerPage() {
   await requireAdmin();
   const educations = await tryGet<Education[]>("/api/education");
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Education</h1>
-      <EducationsManager initial={educations ?? []} />
-    </div>
-  );
+  return <EducationsManager initial={educations ?? []} />;
 }

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Card, CardBody, EmptyState } from "@nowquant/nqui";
 import { tryGet } from "@/lib/api/server";
 import { getSeenAt } from "@/lib/seen";
 import type { Paged, Project } from "@/lib/api/types";
-import { Card, CoverImage, EmptyState, NewBadge } from "@/components/ui";
-import Pagination from "@/components/list/Pagination";
+import { CoverImage, NewChip, PageTitle } from "@/components/ui";
+import Pager from "@/components/list/Pager";
 import PendingList from "@/components/list/PendingList";
 import SortControls, { parseSort } from "@/components/list/SortControls";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
@@ -46,53 +46,46 @@ export default async function ProjectsPage({
       ? newestProject.id
       : undefined;
 
-  // Re-sorting restarts at page 1; paging keeps the current sort.
-  const listHref = (o: { sort?: string; order?: string; page?: number }) =>
-    `/projects${buildQuery({
-      sort: o.sort ?? sort,
-      order: o.order ?? order,
-      page: o.page && o.page > 1 ? o.page : undefined,
-    })}`;
-
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 pt-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Projects</h1>
-        <SortControls
-          sort={sort}
-          order={order}
-          hrefFor={(s, d) => listHref({ sort: s, order: d })}
-        />
-      </div>
+      <PageTitle
+        actions={
+          <SortControls
+            sort={sort}
+            order={order}
+            // Re-sorting restarts at page 1.
+            hrefFor={(s, d) => `/projects${buildQuery({ sort: s, order: d })}`}
+          />
+        }
+      >
+        Projects
+      </PageTitle>
 
       <PendingList className="space-y-8">
         {projects.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2">
             {projects.map((p) => (
-              <Link key={p.id} href={`/projects/${p.id}`} className="group">
-                <Card className="h-full transition-colors group-hover:border-accent">
-                  {p.image_url && (
-                    <CoverImage src={p.image_url} className="mb-4 aspect-video w-full" />
-                  )}
-                  <h2 className="flex items-center gap-2 font-medium group-hover:text-accent">
+              <Card key={p.id} href={`/projects/${p.id}`}>
+                {p.image_url && <CoverImage src={p.image_url} className="aspect-video w-full" />}
+                <CardBody>
+                  <h2 className="flex items-center gap-2 text-base font-medium">
                     <span className="min-w-0 truncate">{p.name}</span>
-                    {p.id === freshId && <NewBadge />}
+                    {p.id === freshId && <NewChip />}
                   </h2>
-                  <p className="mt-1 line-clamp-3 text-sm text-muted">
-                    {p.description}
-                  </p>
-                </Card>
-              </Link>
+                  <p className="mt-1 line-clamp-3 text-sm text-muted">{p.description}</p>
+                </CardBody>
+              </Card>
             ))}
           </div>
         ) : (
-          <EmptyState>No projects yet.</EmptyState>
+          <EmptyState title="No projects yet" />
         )}
 
-        <Pagination
+        <Pager
           page={paged?.page ?? page}
           totalPages={paged?.total_pages ?? 0}
-          hrefFor={(n) => listHref({ page: n })}
+          path="/projects"
+          query={{ sort, order }}
         />
       </PendingList>
     </div>

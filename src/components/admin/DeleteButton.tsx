@@ -1,58 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import { buttonStyles } from "@/components/ui";
+import { Trash2 } from "lucide-react";
+import ConfirmButton from "@/components/ConfirmDialog";
 
-/** Two-click delete: first click asks to confirm, second runs onDelete. */
+/** Ghost delete button that asks for confirmation in a dialog. */
 export default function DeleteButton({
   onDelete,
-  disabled,
+  isDisabled,
+  what = "this item",
 }: {
   onDelete: () => Promise<void>;
-  disabled?: boolean;
+  isDisabled?: boolean;
+  /** Named in the dialog title. */
+  what?: string;
 }) {
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  if (!confirming) {
-    return (
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        disabled={disabled}
-        className={buttonStyles.danger}
-      >
-        Delete
-      </button>
-    );
-  }
-
   return (
-    <>
-      <button
-        type="button"
-        onClick={async () => {
-          setBusy(true);
-          try {
-            await onDelete();
-          } finally {
-            setBusy(false);
-            setConfirming(false);
-          }
-        }}
-        disabled={disabled || busy}
-        className={`${buttonStyles.danger} !bg-danger !text-white`}
-      >
-        Confirm
-      </button>
-      <button
-        type="button"
-        onClick={() => setConfirming(false)}
-        disabled={busy}
-        className={buttonStyles.ghost}
-      >
-        Cancel
-      </button>
-    </>
+    <ConfirmButton
+      variant="ghost"
+      color="error"
+      size="sm"
+      isDisabled={isDisabled}
+      title={`Delete ${what}?`}
+      confirmLabel="Delete"
+      onConfirm={onDelete}
+      startContent={<Trash2 />}
+    >
+      Delete
+    </ConfirmButton>
   );
 }

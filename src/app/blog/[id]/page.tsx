@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumb, Breadcrumbs, Chip, Divider } from "@nowquant/nqui";
+import { Calendar, Eye } from "lucide-react";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { BlogWithLikeStatus } from "@/lib/api/types";
 import Content from "@/components/Content";
 import MarkSeen from "@/components/MarkSeen";
 import LikeButton from "@/components/blog/LikeButton";
 import ViewPing from "@/components/blog/ViewPing";
+import { CoverImage } from "@/components/ui";
 import { contentSnippet, formatCount, formatDate } from "@/lib/format";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
 
@@ -88,36 +90,34 @@ export default async function BlogDetailPage({
       />
       <ViewPing blogId={blog.id} />
       <MarkSeen kind="blog" at={blog.updated_at} />
-      <div className="pt-4">
-        <Link href="/blog" className="text-sm text-accent hover:underline">
-          ← Blog
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          {blog.title}
-        </h1>
-        <p className="mt-3 text-sm text-muted">
-          {formatDate(blog.created_at)} · {formatCount(blog.views)} views
-        </p>
+      <div className="space-y-4 pt-4">
+        <Breadcrumbs>
+          <Breadcrumb href="/blog">Blog</Breadcrumb>
+          <Breadcrumb>{blog.title}</Breadcrumb>
+        </Breadcrumbs>
+        <h1 className="text-3xl font-semibold tracking-tight">{blog.title}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <Chip variant="outline" color="neutral" startContent={<Calendar />}>
+            {formatDate(blog.created_at)}
+          </Chip>
+          <Chip variant="outline" color="neutral" startContent={<Eye />}>
+            {formatCount(blog.views)}
+          </Chip>
+        </div>
       </div>
       {blog.image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={blog.image_url}
-          alt=""
-          className="mt-6 w-full rounded-2xl object-cover"
-        />
+        <CoverImage src={blog.image_url} className="mt-6 w-full rounded-2xl" />
       )}
       <div className="mt-8">
         <Content format={blog.format}>{blog.content_md}</Content>
       </div>
-      <div className="mt-10 border-t border-border pt-6">
-        <LikeButton
-          blogId={blog.id}
-          hasLiked={blog.has_liked}
-          likesCount={blog.likes_count}
-          isAuthenticated={!!me}
-        />
-      </div>
+      <Divider className="my-8" />
+      <LikeButton
+        blogId={blog.id}
+        hasLiked={blog.has_liked}
+        likesCount={blog.likes_count}
+        isAuthenticated={!!me}
+      />
     </article>
   );
 }

@@ -7,16 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Announcements",
 };
 
-export default async function AdminAnnouncementsPage() {
+export default async function AdminAnnouncementsManagerPage() {
   await requireAdmin();
-  const data = await tryGet<{ announcements: Announcement[] }>(
-    "/api/announcement",
-  );
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Announcements</h1>
-      <AnnouncementsManager initial={data?.announcements ?? []} />
-    </div>
-  );
+  const data = await tryGet<{ announcements: Announcement[] }>("/api/announcement");
+  return <AnnouncementsManager initial={data?.announcements ?? []} />;
 }

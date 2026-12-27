@@ -1,68 +1,41 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { toast } from "@nowquant/nqui";
+import ConfirmButton from "@/components/ConfirmDialog";
+import { useNavigate } from "@/components/Providers";
+import { LinkButton } from "@/components/ui";
 import { api } from "@/lib/api/client";
-import { buttonStyles } from "@/components/ui";
-import { FormError } from "@/components/form";
 
 // Edit/delete controls, rendered only for the author or an admin.
 export default function ThreadActions({ postId }: { postId: number }) {
-  const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
 
   const remove = async () => {
-    setBusy(true);
-    setError("");
     try {
       await api(`/api/post/${postId}`, { method: "DELETE" });
-      router.push("/forum");
-      router.refresh();
+      navigate("/forum");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete.");
-      setBusy(false);
+      toast.error(err instanceof Error ? err.message : "Failed to delete.");
+      throw err;
     }
   };
 
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <Link href={`/forum/${postId}/edit`} className={buttonStyles.ghost}>
-          Edit
-        </Link>
-        {!confirming ? (
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            className={`${buttonStyles.ghost} !text-danger`}
-          >
-            Delete
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={remove}
-              disabled={busy}
-              className={`${buttonStyles.danger}`}
-            >
-              Confirm delete
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirming(false)}
-              disabled={busy}
-              className={buttonStyles.ghost}
-            >
-              Cancel
-            </button>
-          </>
-        )}
-      </div>
-      <FormError>{error}</FormError>
+    <div className="flex items-center gap-2">
+      <LinkButton href={`/forum/${postId}/edit`} variant="outline" startContent={<Pencil />}>
+        Edit
+      </LinkButton>
+      <ConfirmButton
+        variant="outline"
+        color="error"
+        title="Delete this discussion?"
+        confirmLabel="Delete"
+        onConfirm={remove}
+        startContent={<Trash2 />}
+      >
+        Delete
+      </ConfirmButton>
     </div>
   );
 }

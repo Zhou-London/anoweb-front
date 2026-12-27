@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Download } from "lucide-react";
+import { Link, buttonStyles, toast } from "@nowquant/nqui";
 import { api } from "@/lib/api/client";
 import type { ResumeStats } from "@/lib/api/types";
-import { buttonStyles } from "@/components/ui";
 import { formatCount } from "@/lib/format";
 
-// How long the "Downloading…" notice stays up. The PDF comes from Drive, so
+// How long the "Downloading…" toast stays up. The PDF comes from Drive, so
 // there is no completion event to wait for; the window also keeps a
 // double-click from counting as two downloads.
 const NOTICE_MS = 4000;
@@ -27,10 +28,11 @@ export default function ResumeButton({
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  function onClick() {
+  function onPress() {
     if (downloading) return;
     setDownloading(true);
     timer.current = setTimeout(() => setDownloading(false), NOTICE_MS);
+    toast.info("Downloading CV", undefined, { timeout: NOTICE_MS });
 
     // Count optimistically, then settle on the server's number — the owner's
     // own downloads come back uncounted.
@@ -41,42 +43,15 @@ export default function ResumeButton({
   }
 
   return (
-    <span className="relative inline-flex">
-      <span
-        role="status"
-        aria-live="polite"
-        className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2"
-      >
-        {downloading && (
-          <span className="animate-fade-up block whitespace-nowrap rounded-lg border border-border bg-bg px-3 py-1.5 text-xs text-fg shadow-md">
-            Downloading…
-          </span>
-        )}
-      </span>
-      <a href={href} onClick={onClick} className={buttonStyles.primary}>
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden
-        >
-          <path d="M12 4v11" />
-          <path d="M7 10l5 5 5-5" />
-          <path d="M5 20h14" />
-        </svg>
-        Download CV
-        {count !== null && (
-          <span className="rounded-full bg-accent-fg/20 px-2 text-xs leading-5">
-            {formatCount(count)}
-            <span className="sr-only"> downloads</span>
-          </span>
-        )}
-      </a>
-    </span>
+    <Link href={href} onPress={onPress} className={buttonStyles({ color: "primary" })}>
+      <Download />
+      Download CV
+      {count !== null && (
+        <span className="numeric text-xs opacity-80">
+          {formatCount(count)}
+          <span className="sr-only"> downloads</span>
+        </span>
+      )}
+    </Link>
   );
 }

@@ -1,47 +1,48 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
+import {
+  EmptyState,
+  Tab,
+  TabList,
+  TabPanel,
+  Tabs,
+  TextArea,
+  UploadButton,
+  toast,
+} from "@nowquant/nqui";
 import Markdown from "@/components/Markdown";
-import { Textarea } from "@/components/form";
 import { uploadImage } from "@/lib/api/client";
 
-// Textarea with a Write/Preview toggle for markdown content. HTML-format
-// bodies never pass through here — they are admin-uploaded documents, shown
-// as an attachment card by the forms (see FileImportButton / HtmlDocCard).
+// Markdown text area with a Write/Preview switch. HTML-format bodies never
+// pass through here — they are admin-uploaded documents, shown as an
+// attachment card by the forms (see FileImportButton / HtmlDocCard).
 export default function MarkdownEditor({
-  id,
+  label,
   value,
   onChange,
   rows = 12,
   maxLength,
   placeholder,
-  required,
+  isRequired,
   imageUpload = false,
-  onError,
 }: {
-  id?: string;
+  label: string;
   value: string;
   onChange: (value: string) => void;
   rows?: number;
   maxLength?: number;
   placeholder?: string;
-  required?: boolean;
-  /** Show an Image button that uploads a file and inserts it at the cursor. */
+  isRequired?: boolean;
+  /** Show an Image button that uploads files and inserts them at the cursor. */
   imageUpload?: boolean;
-  onError?: (message: string) => void;
 }) {
-  const [preview, setPreview] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const tab = (active: boolean) =>
-    `rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-      active ? "bg-accent-soft text-accent" : "text-muted hover:text-fg"
-    }`;
+  const boxRef = useRef<HTMLDivElement>(null);
 
   const insertAtCursor = (snippet: string) => {
-    const ta = textareaRef.current;
+    const ta = boxRef.current?.querySelector("textarea");
     const start = ta?.selectionStart ?? value.length;
     const end = ta?.selectionEnd ?? start;
     const before = value.slice(0, start);
@@ -72,83 +73,61 @@ export default function MarkdownEditor({
       }
     }
     if (urls.length) insertAtCursor(urls.map((u) => `![](${u})`).join("\n"));
-    if (failure) onError?.(failure);
+    if (failure) toast.error(failure);
     setUploading(false);
   };
 
   return (
-    <div className="rounded-lg border border-border">
-      <div className="flex items-center gap-1 border-b border-border px-2 py-1.5">
-        <button
-          type="button"
-          className={tab(!preview)}
-          onClick={() => setPreview(false)}
-          aria-pressed={!preview}
-        >
-          Write
-        </button>
-        <button
-          type="button"
-          className={tab(preview)}
-          onClick={() => setPreview(true)}
-          aria-pressed={preview}
-        >
-          Preview
-        </button>
-        {imageUpload && !preview && (
-          <>
-            <button
-              type="button"
-              className={tab(false)}
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              {uploading ? "Uploading…" : "Image"}
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*,.svg"
+    <Tabs variant="segmented" size="sm" className="gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <TabList aria-label={`${label} mode`}>
+          <Tab id="write">Write</Tab>
+          <Tab id="preview">Preview</Tab>
+        </TabList>
+        <div className="flex items-center gap-2">
+          {maxLength !== undefined && (
+            <span className="numeric text-xs text-subtle">
+              {value.length}/{maxLength}
+            </span>
+          )}
+          {imageUpload && (
+            <UploadButton
+              size="sm"
+              variant="ghost"
+              accept={["image/*", ".svg"]}
               multiple
-              hidden
-              onChange={(e) => {
-                const files = Array.from(e.target.files ?? []);
-                if (files.length) upload(files);
-                e.target.value = "";
-              }}
-            />
-          </>
-        )}
-        {maxLength !== undefined && (
-          <span className="ml-auto pr-1 text-xs text-muted">
-            {value.length}/{maxLength}
-          </span>
-        )}
+              isLoading={uploading}
+              onSelect={upload}
+              startContent={<ImagePlus />}
+            >
+              Image
+            </UploadButton>
+          )}
+        </div>
       </div>
-      {preview ? (
-        <div
-          className="max-h-[32rem] overflow-y-auto px-4 py-3 text-sm"
-          style={{ minHeight: `${rows * 1.6}em` }}
-        >
+      <TabPanel id="write">
+        <div ref={boxRef}>
+          <TextArea
+            aria-label={label}
+            value={value}
+            onChange={onChange}
+            rows={rows}
+            maxLength={maxLength}
+            placeholder={placeholder}
+            isRequired={isRequired}
+            className="font-mono"
+          />
+        </div>
+      </TabPanel>
+      <TabPanel id="preview">
+        <div className="min-h-32 rounded-lg border border-border bg-surface px-4 py-4 text-sm">
           {value.trim() ? (
             <Markdown>{value}</Markdown>
           ) : (
-            <p className="text-muted">Nothing to preview.</p>
+            <EmptyState size="sm" title="Nothing to preview" />
           )}
         </div>
-      ) : (
-        <Textarea
-          id={id}
-          ref={textareaRef}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          rows={rows}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          required={required}
-          className="!rounded-lg !border-0 focus:!ring-0"
-        />
-      )}
-    </div>
+      </TabPanel>
+    </Tabs>
   );
 }

@@ -7,14 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Skills",
 };
 
-export default async function AdminSkillsPage() {
+export default async function AdminSkillsManagerPage() {
   await requireAdmin();
   const skills = await tryGet<CoreSkill[]>("/api/core-skill");
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Skills</h1>
-      <SkillsManager initial={skills ?? []} />
-    </div>
-  );
+  return <SkillsManager initial={skills ?? []} />;
 }

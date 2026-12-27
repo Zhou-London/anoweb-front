@@ -1,222 +1,97 @@
 @import "tailwindcss";
+@import "@nowquant/nqui/theme.css";
 
-/* Design tokens — Google-flavored: white surfaces, blue accent, quiet borders. */
+/*
+ * NQUI tokens drive every color, radius and shadow. Only the palette inputs are
+ * overridden here: the primary stays the site's Google blue, and the fonts are
+ * the Geist faces loaded by next/font in app/layout.tsx.
+ */
 :root {
-  --bg: #ffffff;
-  --surface: #f8f9fa;
-  --surface-2: #f1f3f4;
-  --border: #dadce0;
-  --fg: #1f1f1f;
-  --muted: #5f6368;
-  --accent: #1a73e8;
-  --accent-strong: #1557b0;
-  --accent-soft: #e8f0fe;
-  --accent-fg: #ffffff;
-  --danger: #d93025;
-  --success: #188038;
-  --success-soft: #e6f4ea;
-  --code-keyword: #cf222e;
-  --code-string: #0a3069;
-  --code-title: #8250df;
-  --code-literal: #0550ae;
-  --code-type: #953800;
+  --nq-color-primary: #1a73e8;
+  --nq-font-sans: var(--font-geist-sans), Inter, ui-sans-serif, system-ui, sans-serif;
+  --nq-font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131314;
-    --surface: #1e1f20;
-    --surface-2: #28292a;
-    --border: #3c4043;
-    --fg: #e3e3e3;
-    --muted: #9aa0a6;
-    --accent: #8ab4f8;
-    --accent-strong: #aecbfa;
-    --accent-soft: #1f3050;
-    --accent-fg: #062e6f;
-    --danger: #f28b82;
-    --success: #81c995;
-    --success-soft: #1f3b2d;
-    --code-keyword: #ff7b72;
-    --code-string: #a5d6ff;
-    --code-title: #d2a8ff;
-    --code-literal: #79c0ff;
-    --code-type: #ffa657;
-  }
+/* rehype-highlight classes mapped onto the library's syntax tokens. */
+.hljs-comment,
+.hljs-quote {
+  color: var(--nq-syntax-comment);
+  font-style: italic;
 }
-
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-  --color-border: var(--border);
-  --color-fg: var(--fg);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-accent-soft: var(--accent-soft);
-  --color-accent-fg: var(--accent-fg);
-  --color-danger: var(--danger);
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), monospace;
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-template-tag,
+.hljs-deletion {
+  color: var(--nq-syntax-keyword);
 }
-
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-char.escape_ {
+  color: var(--nq-syntax-string);
 }
-
-/* Entrance animations (used on the home page). */
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.hljs-title,
+.hljs-section,
+.hljs-name {
+  color: var(--nq-syntax-function);
 }
-.animate-fade-up {
-  animation: fade-up 0.5s ease-out both;
+.hljs-number,
+.hljs-literal,
+.hljs-attr,
+.hljs-attribute,
+.hljs-variable,
+.hljs-template-variable,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-meta,
+.hljs-selector-id,
+.hljs-selector-class {
+  color: var(--nq-syntax-number);
 }
-@media (prefers-reduced-motion: reduce) {
-  .animate-fade-up {
-    animation: none;
-  }
+.hljs-type,
+.hljs-title.class_,
+.hljs-built_in {
+  color: var(--nq-syntax-type);
 }
-
-/* Markdown content (blog posts, announcements, forum posts). */
-.prose-md {
-  line-height: 1.75;
-  overflow-wrap: break-word;
+.hljs-operator,
+.hljs-punctuation {
+  color: var(--nq-syntax-operator);
 }
-.prose-md h1,
-.prose-md h2,
-.prose-md h3,
-.prose-md h4 {
+.hljs-emphasis {
+  font-style: italic;
+}
+.hljs-strong {
   font-weight: 600;
-  margin: 1.5em 0 0.6em;
-  line-height: 1.3;
 }
-.prose-md h1 { font-size: 1.6rem; }
-.prose-md h2 { font-size: 1.35rem; }
-.prose-md h3 { font-size: 1.15rem; }
-.prose-md p { margin: 0.9em 0; }
-.prose-md a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.prose-md ul,
-.prose-md ol {
-  margin: 0.9em 0;
-  padding-left: 1.5em;
-}
-.prose-md ul { list-style: disc; }
-.prose-md ol { list-style: decimal; }
-.prose-md li { margin: 0.3em 0; }
-.prose-md blockquote {
-  border-left: 3px solid var(--border);
-  padding-left: 1em;
-  color: var(--muted);
-  margin: 1em 0;
-}
-.prose-md code {
-  font-family: var(--font-mono);
-  font-size: 0.875em;
-  background: var(--surface-2);
-  border-radius: 4px;
-  padding: 0.15em 0.4em;
-}
-.prose-md pre {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1em;
-  overflow-x: auto;
-  margin: 1em 0;
-}
-.prose-md pre code {
-  background: none;
-  padding: 0;
-}
-.prose-md img {
-  max-width: 100%;
-  border-radius: 8px;
-  margin: 1em 0;
-}
-.prose-md .katex-display {
+
+/* KaTeX display math scrolls instead of widening the page. */
+.katex-display {
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.25em 0;
 }
-.prose-md hr {
-  border: none;
-  border-top: 1px solid var(--border);
-  margin: 2em 0;
-}
-.prose-md table {
-  border-collapse: collapse;
-  margin: 1em 0;
-  display: block;
+
+/* Admin-uploaded HTML documents render as-is; only the canvas basics are set. */
+.html-doc {
+  line-height: 1.7;
+  overflow-wrap: break-word;
+  /* A document's own fixed-width styles scroll here, not the whole page. */
   overflow-x: auto;
 }
-.prose-md th,
-.prose-md td {
-  border: 1px solid var(--border);
-  padding: 0.4em 0.8em;
+.html-doc img {
+  max-width: 100%;
 }
-
-/* Syntax highlighting (rehype-highlight / highlight.js classes). */
-.prose-md .hljs-comment,
-.prose-md .hljs-quote {
-  color: var(--muted);
-  font-style: italic;
+.html-doc pre {
+  overflow-x: auto;
 }
-.prose-md .hljs-keyword,
-.prose-md .hljs-selector-tag,
-.prose-md .hljs-doctag,
-.prose-md .hljs-template-tag,
-.prose-md .hljs-deletion {
-  color: var(--code-keyword);
+.html-doc table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
-.prose-md .hljs-string,
-.prose-md .hljs-regexp,
-.prose-md .hljs-addition,
-.prose-md .hljs-char.escape_ {
-  color: var(--code-string);
-}
-.prose-md .hljs-title,
-.prose-md .hljs-section,
-.prose-md .hljs-name {
-  color: var(--code-title);
-}
-.prose-md .hljs-number,
-.prose-md .hljs-literal,
-.prose-md .hljs-attr,
-.prose-md .hljs-attribute,
-.prose-md .hljs-variable,
-.prose-md .hljs-template-variable,
-.prose-md .hljs-symbol,
-.prose-md .hljs-bullet,
-.prose-md .hljs-meta,
-.prose-md .hljs-selector-id,
-.prose-md .hljs-selector-class,
-.prose-md .hljs-operator {
-  color: var(--code-literal);
-}
-.prose-md .hljs-type,
-.prose-md .hljs-title.class_,
-.prose-md .hljs-built_in {
-  color: var(--code-type);
-}
-.prose-md .hljs-emphasis {
-  font-style: italic;
-}
-.prose-md .hljs-strong {
-  font-weight: 600;
+.html-doc a {
+  color: var(--nq-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

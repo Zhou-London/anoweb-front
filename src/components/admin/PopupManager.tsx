@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CardRow, CardStack, Chip, EmptyState, TextArea, TextField, toast } from "@nowquant/nqui";
 import { api } from "@/lib/api/client";
 import type { GuestPopupConfig } from "@/lib/api/types";
-import { Badge, buttonStyles, Card, EmptyState } from "@/components/ui";
-import { Field, FormError, Input, Textarea } from "@/components/form";
 import { formatDate } from "@/lib/format";
+import ManagerForm from "./ManagerForm";
 
 function parseBenefits(raw: string): string[] {
   try {
@@ -17,6 +17,7 @@ function parseBenefits(raw: string): string[] {
   }
 }
 
+// Configs are immutable on the backend: a new one replaces the active one.
 export default function PopupManager({
   initial,
   activeId,
@@ -27,12 +28,10 @@ export default function PopupManager({
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [benefits, setBenefits] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     setBusy(true);
     try {
       const lines = benefits
@@ -43,11 +42,12 @@ export default function PopupManager({
         method: "POST",
         body: { title, benefits: JSON.stringify(lines) },
       });
+      toast.success("Config created");
       setTitle("");
       setBenefits("");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create.");
+      toast.error(err instanceof Error ? err.message : "Failed to create.");
     } finally {
       setBusy(false);
     }
@@ -55,59 +55,40 @@ export default function PopupManager({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <form onSubmit={submit} className="space-y-4">
-          <h2 className="text-lg font-semibold">New config</h2>
-          <p className="text-sm text-muted">
-            Editing is unavailable — create a new config to replace the active
-            one.
-          </p>
-          <Field label="Title" htmlFor="popup-title">
-            <Input
-              id="popup-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-          </Field>
-          <Field label="Benefits (one per line)" htmlFor="popup-benefits">
-            <Textarea
-              id="popup-benefits"
-              value={benefits}
-              onChange={(e) => setBenefits(e.target.value)}
-              rows={4}
-            />
-          </Field>
-          <FormError>{error}</FormError>
-          <button type="submit" disabled={busy} className={buttonStyles.primary}>
-            Create
-          </button>
-        </form>
-      </Card>
+      <ManagerForm what="config" editing={false} busy={busy} onSubmit={submit}>
+        <TextField label="Title" value={title} onChange={setTitle} isRequired />
+        <TextArea
+          label="Benefits"
+          description="One per line"
+          value={benefits}
+          onChange={setBenefits}
+          rows={4}
+        />
+      </ManagerForm>
 
       {initial.length === 0 ? (
-        <EmptyState>No configs yet.</EmptyState>
+        <EmptyState size="sm" title="No configs yet" />
       ) : (
-        <div className="space-y-3">
+        <CardStack gap="sm">
           {initial.map((c) => (
-            <Card key={c.id} className="!p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="flex items-center gap-2 font-medium">
-                    <span className="truncate">{c.title}</span>
-                    {(c.is_active || c.id === activeId) && <Badge>Active</Badge>}
-                  </p>
-                  <p className="truncate text-xs text-muted">
-                    {parseBenefits(c.benefits).join(" · ") || "No benefits"}
-                  </p>
-                </div>
-                <p className="shrink-0 text-xs text-muted">
-                  {formatDate(c.created_at)}
-                </p>
-              </div>
-            </Card>
+            <CardRow
+              key={c.id}
+              size="sm"
+              title={
+                <>
+                  <span className="truncate">{c.title}</span>
+                  {(c.is_active || c.id === activeId) && (
+                    <Chip color="success" variant="dot" size="sm">
+                      Active
+                    </Chip>
+                  )}
+                </>
+              }
+              description={parseBenefits(c.benefits).join(" · ") || undefined}
+              endContent={<span className="text-xs text-subtle">{formatDate(c.created_at)}</span>}
+            />
           ))}
-        </div>
+        </CardStack>
       )}
     </div>
   );

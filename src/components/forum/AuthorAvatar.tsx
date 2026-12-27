@@ -1,23 +1,17 @@
-import { Avatar } from "@/components/ui";
+import { Avatar } from "@nowquant/nqui";
 
 // Author avatar with a blank placeholder for legacy posts without author data.
 export default function AuthorAvatar({
   name,
   photo,
-  size = 32,
+  size = "md",
 }: {
   name: string;
   photo: string;
-  size?: number;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
 }) {
   if (!name) {
-    return (
-      <span
-        aria-hidden
-        className="inline-block shrink-0 rounded-full bg-surface-2"
-        style={{ width: size, height: size }}
-      />
-    );
+    return <Avatar size={size} fallback={<span aria-hidden className="size-full bg-surface-2" />} />;
   }
-  return <Avatar src={photo} name={name} size={size} />;
+  return <Avatar src={photo || undefined} name={name} size={size} />;
 }

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { Project } from "@/lib/api/types";
 import NewThreadForm from "@/components/forum/NewThreadForm";
+import { PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "New discussion",
@@ -17,9 +18,7 @@ export default async function NewThreadPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="pt-4 text-3xl font-semibold tracking-tight">
-        New discussion
-      </h1>
+      <PageTitle>New discussion</PageTitle>
       <NewThreadForm projects={projects} htmlUpload={me.is_admin} />
     </div>
   );

@@ -188,3 +188,23 @@ export interface Comment {
   created_at: string;
   updated_at: string;
 }
+
+/** Bearer token for the MCP endpoint (/api/auth/tokens). The secret is only
+ * in the create response. */
+export interface ApiToken {
+  id: number;
+  name: string;
+  prefix: string;
+  /** "pat" (dashboard) or "oauth" (a connector such as claude.ai). */
+  kind: "pat" | "oauth";
+  expires_at: string | null;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  created_at: string;
+}
+
+/** GET /api/oauth/client/:id — the client named on the consent page. */
+export interface OAuthClient {
+  client_id: string;
+  client_name: string;
+}

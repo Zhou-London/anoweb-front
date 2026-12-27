@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Alert } from "@nowquant/nqui";
 import { LinkButton } from "@/components/ui";
 
 export const metadata: Metadata = {
@@ -36,24 +36,18 @@ export default async function VerifyEmailPage({
   }
 
   return (
-    <div className="mx-auto max-w-sm pt-16 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        {ok ? "Email verified" : "Verification failed"}
-      </h1>
-      <p className="mt-3 text-sm text-muted">{message}</p>
-      <div className="mt-8">
-        {ok ? (
-          <LinkButton href="/login">Sign in</LinkButton>
-        ) : (
-          <p className="text-sm text-muted">
-            Need a new link?{" "}
-            <Link href="/login" className="text-accent hover:underline">
-              Sign in
-            </Link>{" "}
-            and request one.
-          </p>
-        )}
-      </div>
+    <div className="mx-auto max-w-sm pt-16">
+      <Alert
+        color={ok ? "success" : "error"}
+        variant="outline"
+        title={ok ? "Email verified" : "Verification failed"}
+        description={message}
+        actions={
+          <LinkButton href="/login" size="sm" color={ok ? "primary" : "accent"}>
+            Sign in
+          </LinkButton>
+        }
+      />
     </div>
   );
 }

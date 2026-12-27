@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@nowquant/nqui";
 import { tryGet } from "@/lib/api/server";
 import type { Profile } from "@/lib/api/types";
 
@@ -12,39 +12,32 @@ export default async function Footer() {
         <p>
           © {year} {profile?.name || "Zhou"}
         </p>
-        <div className="flex flex-wrap items-center gap-4">
-          <Link href="/privacy" className="hover:text-fg">
+        <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+          <Link href="/announcements" variant="muted">
+            Announcements
+          </Link>
+          <Link href="/privacy" variant="muted">
             Privacy
           </Link>
-          <Link href="/terms" className="hover:text-fg">
+          <Link href="/terms" variant="muted">
             Terms
           </Link>
           {profile?.github && (
-            <a
-              href={profile.github}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-fg"
-            >
+            <Link href={profile.github} target="_blank" rel="noreferrer" variant="muted">
               GitHub
-            </a>
+            </Link>
           )}
           {profile?.linkedin && (
-            <a
-              href={profile.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-fg"
-            >
+            <Link href={profile.linkedin} target="_blank" rel="noreferrer" variant="muted">
               LinkedIn
-            </a>
+            </Link>
           )}
           {profile?.email && (
-            <a href={`mailto:${profile.email}`} className="hover:text-fg">
+            <Link href={`mailto:${profile.email}`} variant="muted">
               Email
-            </a>
+            </Link>
           )}
-        </div>
+        </nav>
       </div>
     </footer>
   );

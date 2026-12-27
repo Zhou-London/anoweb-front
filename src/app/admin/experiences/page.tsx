@@ -7,14 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Experience",
 };
 
-export default async function AdminExperiencesPage() {
+export default async function AdminExperiencesManagerPage() {
   await requireAdmin();
   const data = await tryGet<{ experience: Experience[] }>("/api/experience");
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Experience</h1>
-      <ExperiencesManager initial={data?.experience ?? []} />
-    </div>
-  );
+  return <ExperiencesManager initial={data?.experience ?? []} />;
 }

@@ -2,51 +2,47 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { KeyRound } from "lucide-react";
+import { Button, Form, TextField, toast } from "@nowquant/nqui";
 import { api } from "@/lib/api/client";
-import { buttonStyles } from "@/components/ui";
-import { FormError, FormSuccess, Input } from "@/components/form";
 
 export default function MysteryCodeForm() {
   const router = useRouter();
   const [code, setCode] = useState("");
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     setBusy(true);
     try {
       const res = await api<{ message: string }>("/api/mystery-code/verify", {
         method: "POST",
         body: { code: code.trim() },
       });
-      setSuccess(res.message);
+      toast.success(res.message);
+      setCode("");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid code.");
+      toast.error(err instanceof Error ? err.message : "Invalid code.");
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3">
-      <p className="text-sm text-muted">Found a mystery code? Redeem it here.</p>
-      <div className="flex gap-3">
-        <Input
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="Code"
-          required
-        />
-        <button type="submit" disabled={busy} className={buttonStyles.secondary}>
-          Redeem
-        </button>
-      </div>
-      <FormError>{error}</FormError>
-      <FormSuccess>{success}</FormSuccess>
-    </form>
+    <Form onSubmit={submit} className="flex items-end gap-2">
+      <TextField
+        aria-label="Mystery code"
+        value={code}
+        onChange={setCode}
+        placeholder="Code"
+        startContent={<KeyRound />}
+        className="min-w-0 flex-1"
+        isRequired
+      />
+      <Button type="submit" variant="outline" isLoading={busy}>
+        Redeem
+      </Button>
+    </Form>
   );
 }

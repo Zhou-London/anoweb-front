@@ -1,7 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Heart } from "lucide-react";
+import { ToggleButton } from "@nowquant/nqui";
+import { useNavigate } from "@/components/Providers";
 import { api } from "@/lib/api/client";
 import { formatCount } from "@/lib/format";
 
@@ -16,13 +18,13 @@ export default function LikeButton({
   likesCount: number;
   isAuthenticated: boolean;
 }) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const [state, setState] = useState({ hasLiked, likesCount });
   const [busy, setBusy] = useState(false);
 
   const toggle = async () => {
     if (!isAuthenticated) {
-      router.push("/login");
+      navigate("/login");
       return;
     }
     setBusy(true);
@@ -40,19 +42,17 @@ export default function LikeButton({
   };
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      disabled={busy}
-      aria-pressed={state.hasLiked}
-      className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-sm font-medium transition-colors disabled:opacity-50 ${
-        state.hasLiked
-          ? "border-accent bg-accent-soft text-accent"
-          : "border-border text-muted hover:border-accent hover:text-accent"
-      }`}
+    <ToggleButton
+      variant="outline"
+      color="primary"
+      radius="full"
+      isSelected={state.hasLiked}
+      onChange={toggle}
+      isDisabled={busy}
+      aria-label={state.hasLiked ? "Unlike" : "Like"}
     >
-      <span aria-hidden>{state.hasLiked ? "♥" : "♡"}</span>
-      {formatCount(state.likesCount)}
-    </button>
+      <Heart className={state.hasLiked ? "fill-current" : undefined} />
+      <span className="numeric">{formatCount(state.likesCount)}</span>
+    </ToggleButton>
   );
 }

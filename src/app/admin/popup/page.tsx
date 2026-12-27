@@ -14,10 +14,5 @@ export default async function AdminPopupPage() {
     tryGet<GuestPopupConfig>("/api/guest-popup/active"),
   ]);
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Guest popup</h1>
-      <PopupManager initial={configs ?? []} activeId={active?.id ?? null} />
-    </div>
-  );
+  return <PopupManager initial={configs ?? []} activeId={active?.id ?? null} />;
 }

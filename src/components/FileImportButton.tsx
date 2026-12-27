@@ -1,7 +1,9 @@
 "use client";
 
-import { useRef } from "react";
-import { buttonStyles } from "@/components/ui";
+import { useState } from "react";
+import { FileUp } from "lucide-react";
+import { UploadButton, toast } from "@nowquant/nqui";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import type { ContentFormat } from "@/lib/api/types";
 
 // Backend cap for an HTML document.
@@ -18,7 +20,6 @@ export default function FileImportButton({
   onFormatChange,
   maxLength,
   htmlUpload = false,
-  onError,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -27,55 +28,61 @@ export default function FileImportButton({
   maxLength?: number;
   /** Accept .html files too — admin-only feature, enforced by the backend. */
   htmlUpload?: boolean;
-  onError?: (message: string) => void;
 }) {
-  const inputRef = useRef<HTMLInputElement>(null);
+  // A file read while the editor already holds text waits here for the
+  // replace confirmation.
+  const [staged, setStaged] = useState<{ text: string; format: ContentFormat } | null>(null);
+
+  const apply = (text: string, fmt: ContentFormat) => {
+    if (fmt !== format) onFormatChange(fmt);
+    onChange(text);
+    setStaged(null);
+  };
 
   const importFile = async (file: File) => {
     const ext = file.name.toLowerCase().split(".").pop();
     const isHtml = ext === "html" || ext === "htm";
     if (isHtml && !htmlUpload) {
-      onError?.("Only admins can upload HTML files.");
+      toast.error("Only admins can upload HTML files.");
       return;
     }
     if (isHtml && file.size > MAX_HTML_BYTES) {
-      onError?.("HTML file exceeds the 1MB limit.");
+      toast.error("HTML file exceeds the 1MB limit.");
       return;
     }
     const text = await file.text();
     if (!isHtml && maxLength !== undefined && text.length > maxLength) {
-      onError?.(`File exceeds ${maxLength} characters.`);
+      toast.error(`File exceeds ${maxLength} characters.`);
       return;
     }
-    if (value.trim() && !window.confirm("Replace the current content?")) return;
     const fmt: ContentFormat = isHtml ? "html" : "markdown";
-    if (fmt !== format) onFormatChange(fmt);
-    onChange(text);
+    if (value.trim()) setStaged({ text, format: fmt });
+    else apply(text, fmt);
   };
 
   return (
     <>
-      <button
-        type="button"
-        className={buttonStyles.secondary}
-        onClick={() => inputRef.current?.click()}
+      <UploadButton
+        variant="outline"
+        accept={
+          htmlUpload ? [".md", ".markdown", ".html", ".htm"] : [".md", ".markdown"]
+        }
+        onSelect={([file]) => {
+          if (file) importFile(file);
+        }}
+        startContent={<FileUp />}
       >
         Upload file
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={
-          htmlUpload
-            ? ".md,.markdown,.html,.htm,text/markdown,text/html"
-            : ".md,.markdown,text/markdown"
-        }
-        hidden
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) importFile(file);
-          e.target.value = "";
+      </UploadButton>
+      <ConfirmDialog
+        isOpen={staged !== null}
+        onOpenChange={(open) => {
+          if (!open) setStaged(null);
         }}
+        title="Replace the current content?"
+        confirmLabel="Replace"
+        color="primary"
+        onConfirm={() => staged && apply(staged.text, staged.format)}
       />
     </>
   );

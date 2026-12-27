@@ -7,14 +7,8 @@ export const metadata: Metadata = {
   title: "Admin · Mystery codes",
 };
 
-export default async function AdminCodesPage() {
+export default async function AdminCodesManagerPage() {
   await requireAdmin();
   const codes = await tryGet<MysteryCode[]>("/api/mystery-code/list");
-
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Mystery codes</h1>
-      <CodesManager initial={codes ?? []} />
-    </div>
-  );
+  return <CodesManager initial={codes ?? []} />;
 }

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { Post } from "@/lib/api/types";
 import EditThreadForm from "@/components/forum/EditThreadForm";
+import { PageTitle } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Edit discussion",
@@ -27,9 +28,7 @@ export default async function EditThreadPage({
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="pt-4 text-3xl font-semibold tracking-tight">
-        Edit discussion
-      </h1>
+      <PageTitle>Edit discussion</PageTitle>
       <EditThreadForm post={post} htmlUpload={me.is_admin} />
     </div>
   );

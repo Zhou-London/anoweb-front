@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Card, EmptyState } from "@nowquant/nqui";
 import { tryGet } from "@/lib/api/server";
 import { getSeenAt } from "@/lib/seen";
 import type { BlogShort, Paged } from "@/lib/api/types";
-import { Card, CoverImage, EmptyState, NewBadge } from "@/components/ui";
-import Pagination from "@/components/list/Pagination";
+import { CoverImage, NewChip, PageTitle } from "@/components/ui";
+import Pager from "@/components/list/Pager";
 import PendingList from "@/components/list/PendingList";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
 import { formatCount, formatDate, isFresh } from "@/lib/format";
@@ -44,44 +44,36 @@ export default async function BlogPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <h1 className="pt-4 text-3xl font-semibold tracking-tight">Blog</h1>
+      <PageTitle>Blog</PageTitle>
       <PendingList className="space-y-8">
         {blogs.length > 0 ? (
           <div className="space-y-4">
             {blogs.map((b) => (
-              <Link key={b.id} href={`/blog/${b.id}`} className="group block">
-                <Card className="flex gap-5 transition-colors group-hover:border-accent">
-                  {b.image_url && (
-                    <CoverImage
-                      src={b.image_url}
-                      className="hidden h-24 w-36 shrink-0 sm:block"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <h2 className="line-clamp-2 text-lg font-medium group-hover:text-accent">
-                      {b.id === freshId && (
-                        <NewBadge className="mr-2 align-middle" />
-                      )}
-                      {b.title}
-                    </h2>
-                    <p className="mt-2 text-sm text-muted">
-                      {formatDate(b.created_at)} · {formatCount(b.views)} views ·{" "}
-                      {formatCount(b.likes_count)} likes
-                    </p>
-                  </div>
-                </Card>
-              </Link>
+              <Card key={b.id} href={`/blog/${b.id}`} className="flex-row items-center gap-4 p-4">
+                {b.image_url && (
+                  <CoverImage
+                    src={b.image_url}
+                    className="hidden h-24 w-36 shrink-0 rounded-lg sm:block"
+                  />
+                )}
+                <div className="min-w-0 flex-1">
+                  <h2 className="flex items-center gap-2 text-base font-medium">
+                    <span className="line-clamp-2">{b.title}</span>
+                    {b.id === freshId && <NewChip />}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted">
+                    {formatDate(b.created_at)} · {formatCount(b.views)} views ·{" "}
+                    {formatCount(b.likes_count)} likes
+                  </p>
+                </div>
+              </Card>
             ))}
           </div>
         ) : (
-          <EmptyState>No posts yet.</EmptyState>
+          <EmptyState title="No posts yet" />
         )}
 
-        <Pagination
-          page={paged?.page ?? page}
-          totalPages={paged?.total_pages ?? 0}
-          hrefFor={(n) => `/blog${buildQuery({ page: n > 1 ? n : undefined })}`}
-        />
+        <Pager page={paged?.page ?? page} totalPages={paged?.total_pages ?? 0} path="/blog" />
       </PendingList>
     </div>
   );

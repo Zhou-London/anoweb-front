@@ -2,13 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import type { CalendarDate } from "@internationalized/date";
+import { Checkbox, DatePicker, NumberField, TextArea, TextField, toast } from "@nowquant/nqui";
 import { api } from "@/lib/api/client";
 import type { Experience } from "@/lib/api/types";
-import { buttonStyles, Card, EmptyState } from "@/components/ui";
-import { Field, FormError, Input, Label, Textarea } from "@/components/form";
+import { fromCalendarDate, toCalendarDate } from "@/lib/date";
 import { formatMonth } from "@/lib/format";
-import DeleteButton from "./DeleteButton";
 import ImageField from "./ImageField";
+import ManagerForm from "./ManagerForm";
+import ManagerList from "./ManagerList";
 
 export default function ExperiencesManager({
   initial,
@@ -24,87 +26,82 @@ export default function ExperiencesManager({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [company, setCompany] = useState("");
   const [position, setPosition] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
+  const [startDate, setStartDate] = useState<CalendarDate | null>(null);
+  const [endDate, setEndDate] = useState<CalendarDate | null>(null);
   const [present, setPresent] = useState(false);
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState("");
-  const [orderIndex, setOrderIndex] = useState(String(initial.length));
+  const [orderIndex, setOrderIndex] = useState(initial.length);
   const [bullets, setBullets] = useState("");
-  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   const reset = () => {
     setEditingId(null);
     setCompany("");
     setPosition("");
-    setStartDate("");
-    setEndDate("");
+    setStartDate(null);
+    setEndDate(null);
     setPresent(false);
     setDescription("");
     setImageUrl("");
-    setOrderIndex(String(items.length));
+    setOrderIndex(items.length);
     setBullets("");
   };
 
   const startEdit = (x: Experience) => {
-    setError("");
     setEditingId(x.id);
     setCompany(x.company);
     setPosition(x.position);
-    setStartDate(x.start_date?.slice(0, 10) ?? "");
-    setEndDate(x.end_date?.slice(0, 10) ?? "");
+    setStartDate(toCalendarDate(x.start_date));
+    setEndDate(toCalendarDate(x.end_date));
     setPresent(x.present);
     setDescription(x.description);
     setImageUrl(x.image_url);
-    setOrderIndex(String(x.order_index));
+    setOrderIndex(x.order_index);
     setBullets((x.bullet_points ?? []).join("\n"));
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
     setBusy(true);
     try {
       const body = {
         company,
         position,
-        start_date: startDate,
-        end_date: present ? "" : endDate,
+        start_date: fromCalendarDate(startDate),
+        end_date: present ? "" : fromCalendarDate(endDate),
         present,
         description,
         image_url: imageUrl,
-        order_index: Number(orderIndex),
+        order_index: orderIndex,
         bullet_points: bullets
           .split("\n")
           .map((s) => s.trim())
           .filter(Boolean),
       };
       if (editingId !== null) {
-        await api("/api/experience", {
-          method: "PUT",
-          body: { id: editingId, ...body },
-        });
+        await api("/api/experience", { method: "PUT", body: { id: editingId, ...body } });
       } else {
         await api("/api/experience", { method: "POST", body });
       }
+      toast.success("Saved");
       reset();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save.");
+      toast.error(err instanceof Error ? err.message : "Failed to save.");
     } finally {
       setBusy(false);
     }
   };
 
   const remove = async (id: number) => {
-    setError("");
     try {
       await api(`/api/experience/${id}`, { method: "DELETE" });
       if (editingId === id) reset();
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete.");
+      toast.error(err instanceof Error ? err.message : "Failed to delete.");
+      throw err;
     }
   };
 
@@ -116,13 +113,12 @@ export default function ExperiencesManager({
       order[j].order_index,
       order[i].order_index,
     ];
-    setError("");
     setBusy(true);
     try {
       await api("/api/experience/order", { method: "PUT", body: order });
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reorder.");
+      toast.error(err instanceof Error ? err.message : "Failed to reorder.");
     } finally {
       setBusy(false);
     }
@@ -130,157 +126,57 @@ export default function ExperiencesManager({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <form onSubmit={submit} className="space-y-4">
-          <h2 className="text-lg font-semibold">
-            {editingId !== null ? "Edit experience" : "New experience"}
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Company" htmlFor="exp-company">
-              <Input
-                id="exp-company"
-                value={company}
-                onChange={(e) => setCompany(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Position" htmlFor="exp-position">
-              <Input
-                id="exp-position"
-                value={position}
-                onChange={(e) => setPosition(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="Start date" htmlFor="exp-start">
-              <Input
-                id="exp-start"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                required
-              />
-            </Field>
-            <Field label="End date" htmlFor="exp-end">
-              <Input
-                id="exp-end"
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                disabled={present}
-              />
-            </Field>
-          </div>
-          <label className="flex items-center gap-2 text-sm font-medium">
-            <input
-              type="checkbox"
-              checked={present}
-              onChange={(e) => setPresent(e.target.checked)}
-            />
-            Present
-          </label>
-          <Field label="Description" htmlFor="exp-description">
-            <Textarea
-              id="exp-description"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={3}
-            />
-          </Field>
-          <Field label="Bullet points (one per line)" htmlFor="exp-bullets">
-            <Textarea
-              id="exp-bullets"
-              value={bullets}
-              onChange={(e) => setBullets(e.target.value)}
-              rows={4}
-            />
-          </Field>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <ImageField
-              id="exp-image"
-              value={imageUrl}
-              onChange={setImageUrl}
-              onError={setError}
-            />
-            <div>
-              <Label htmlFor="exp-order">Order</Label>
-              <Input
-                id="exp-order"
-                type="number"
-                value={orderIndex}
-                onChange={(e) => setOrderIndex(e.target.value)}
-              />
-            </div>
-          </div>
-          <FormError>{error}</FormError>
-          <div className="flex gap-3">
-            <button type="submit" disabled={busy} className={buttonStyles.primary}>
-              {editingId !== null ? "Save" : "Create"}
-            </button>
-            {editingId !== null && (
-              <button
-                type="button"
-                onClick={reset}
-                disabled={busy}
-                className={buttonStyles.ghost}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        </form>
-      </Card>
-
-      {items.length === 0 ? (
-        <EmptyState>No experiences yet.</EmptyState>
-      ) : (
-        <div className="space-y-3">
-          {items.map((x, i) => (
-            <Card key={x.id} className="!p-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">
-                    {x.position} · {x.company}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {formatMonth(x.start_date)} –{" "}
-                    {formatMonth(x.end_date, x.present)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label="Move up"
-                    onClick={() => move(i, -1)}
-                    disabled={busy || i === 0}
-                    className={buttonStyles.ghost}
-                  >
-                    ↑
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Move down"
-                    onClick={() => move(i, 1)}
-                    disabled={busy || i === items.length - 1}
-                    className={buttonStyles.ghost}
-                  >
-                    ↓
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => startEdit(x)}
-                    disabled={busy}
-                    className={buttonStyles.ghost}
-                  >
-                    Edit
-                  </button>
-                  <DeleteButton onDelete={() => remove(x.id)} disabled={busy} />
-                </div>
-              </div>
-            </Card>
-          ))}
+      <ManagerForm
+        what="experience"
+        editing={editingId !== null}
+        busy={busy}
+        onSubmit={submit}
+        onCancel={reset}
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="Company" value={company} onChange={setCompany} isRequired />
+          <TextField label="Position" value={position} onChange={setPosition} isRequired />
+          <DatePicker label="Start date" value={startDate} onChange={setStartDate} isRequired />
+          <DatePicker
+            label="End date"
+            value={present ? null : endDate}
+            onChange={setEndDate}
+            isDisabled={present}
+          />
         </div>
-      )}
+        <Checkbox isSelected={present} onChange={setPresent}>
+          Present
+        </Checkbox>
+        <TextArea label="Description" value={description} onChange={setDescription} rows={3} />
+        <TextArea
+          label="Bullet points"
+          description="One per line"
+          value={bullets}
+          onChange={setBullets}
+          rows={4}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <ImageField value={imageUrl} onChange={setImageUrl} />
+          <NumberField label="Order" value={orderIndex} onChange={setOrderIndex} minValue={0} />
+        </div>
+      </ManagerForm>
+
+      <ManagerList
+        what="this experience"
+        empty="No experiences yet"
+        busy={busy}
+        rows={items.map((x) => ({
+          id: x.id,
+          title: `${x.position} · ${x.company}`,
+          description: `${formatMonth(x.start_date)} – ${formatMonth(x.end_date, x.present)}`,
+        }))}
+        onEdit={(row) => {
+          const x = items.find((e) => e.id === row.id);
+          if (x) startEdit(x);
+        }}
+        onDelete={remove}
+        onMove={move}
+      />
     </div>
   );
 }

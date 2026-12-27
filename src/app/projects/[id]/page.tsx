@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ExternalLink } from "lucide-react";
+import { Breadcrumb, Breadcrumbs, CardRow, CardStack, EmptyState } from "@nowquant/nqui";
 import { tryGet } from "@/lib/api/server";
 import type { Paged, PostShort, Project } from "@/lib/api/types";
-import { Card, EmptyState, SectionTitle } from "@/components/ui";
+import { CoverImage, LinkButton, SectionTitle } from "@/components/ui";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
 import MarkSeen from "@/components/MarkSeen";
-import Pagination from "@/components/list/Pagination";
+import Pager from "@/components/list/Pager";
 import PendingList from "@/components/list/PendingList";
 import { buildQuery, PAGE_SIZE, pageParam } from "@/lib/query";
 import { formatDate } from "@/lib/format";
@@ -57,80 +58,69 @@ export default async function ProjectPage({
   const posts = paged?.items ?? [];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-10">
+    <div className="mx-auto max-w-3xl space-y-8">
       <MarkSeen kind="projects" at={project.updated_at} />
-      <div className="pt-4">
-        <Link href="/projects" className="text-sm text-accent hover:underline">
-          ← Projects
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-          {project.name}
-        </h1>
+      <div className="space-y-4 pt-4">
+        <Breadcrumbs>
+          <Breadcrumb href="/projects">Projects</Breadcrumb>
+          <Breadcrumb>{project.name}</Breadcrumb>
+        </Breadcrumbs>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <h1 className="text-3xl font-semibold tracking-tight">{project.name}</h1>
+          {project.link && (
+            <LinkButton href={project.link} target="_blank" variant="outline" endContent={<ExternalLink />}>
+              Visit
+            </LinkButton>
+          )}
+        </div>
         {project.image_url && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={project.image_url}
-            alt=""
-            className="mt-5 w-full rounded-2xl object-cover"
-          />
+          <CoverImage src={project.image_url} className="w-full rounded-2xl" />
         )}
-        <p className="mt-4 text-muted">{project.description}</p>
-        {project.link && (
-          <a
-            href={project.link}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-block text-sm text-accent hover:underline"
-          >
-            Visit project ↗
-          </a>
-        )}
+        <p className="text-base text-muted">{project.description}</p>
       </div>
 
       <section>
-        <SectionTitle>Discussions</SectionTitle>
-        <PendingList>
+        <SectionTitle
+          action={<LinkButton href="/forum/new" size="sm" variant="outline">New discussion</LinkButton>}
+        >
+          Discussions
+        </SectionTitle>
+        <PendingList className="space-y-4">
           {posts.length > 0 ? (
-            <div className="space-y-3">
+            <CardStack gap="sm">
               {posts.map((p) => (
-                <Link
+                <CardRow
                   key={p.id}
                   href={`/forum/${p.id}?from=project`}
-                  className="group block"
-                >
-                  <Card className="flex items-center justify-between gap-4 !p-4 transition-colors group-hover:border-accent">
-                    <span className="flex min-w-0 items-center gap-3">
-                      <AuthorAvatar name={p.author_name} photo={p.author_photo} size={28} />
-                      <span className="truncate font-medium group-hover:text-accent">
-                        {p.name}
-                      </span>
+                  size="sm"
+                  title={
+                    <span className="flex min-w-0 items-center gap-2">
+                      <AuthorAvatar name={p.author_name} photo={p.author_photo} size="xs" />
+                      <span className="truncate">{p.name}</span>
                     </span>
-                    <span className="shrink-0 text-xs text-muted">
+                  }
+                  endContent={
+                    <span className="text-xs text-subtle">
                       {p.author_name && `${p.author_name} · `}
                       {formatDate(p.updated_at)}
                     </span>
-                  </Card>
-                </Link>
+                  }
+                />
               ))}
-            </div>
+            </CardStack>
           ) : (
-            <EmptyState>
-              No discussions yet.{" "}
-              <Link href="/forum/new" className="text-accent hover:underline">
-                Start one
-              </Link>
-            </EmptyState>
+            <EmptyState
+              size="sm"
+              title="No discussions yet"
+              actions={<LinkButton href="/forum/new" size="sm">Start one</LinkButton>}
+            />
           )}
 
-          <div className="mt-4">
-            <Pagination
-              page={paged?.page ?? page}
-              totalPages={paged?.total_pages ?? 0}
-              hrefFor={(n) =>
-                `/projects/${numId}${buildQuery({ page: n > 1 ? n : undefined })}`
-              }
-            />
-          </div>
+          <Pager
+            page={paged?.page ?? page}
+            totalPages={paged?.total_pages ?? 0}
+            path={`/projects/${numId}`}
+          />
         </PendingList>
       </section>
     </div>

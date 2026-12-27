@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { Avatar, Card, EmptyState, KpiCard } from "@nowquant/nqui";
 import { tryGet } from "@/lib/api/server";
-import { Avatar, Card, EmptyState } from "@/components/ui";
+import { PageTitle } from "@/components/ui";
 import { formatCount, formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -32,21 +33,14 @@ export default async function MembersPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="pt-4 text-3xl font-semibold tracking-tight">Members</h1>
+      <PageTitle>Members</PageTitle>
 
       {stats && (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          {[
-            ["Members", formatCount(stats.total_users)],
-            ["Visitors", formatCount(stats.unique_visitors_ever)],
-            ["Active today", formatCount(stats.active_users_today)],
-            ["Hours together", stats.total_hours.toFixed(0)],
-          ].map(([label, value]) => (
-            <Card key={label} className="!p-4 text-center">
-              <p className="text-2xl font-semibold">{value}</p>
-              <p className="mt-1 text-xs text-muted">{label}</p>
-            </Card>
-          ))}
+          <KpiCard size="sm" label="Members" value={formatCount(stats.total_users)} />
+          <KpiCard size="sm" label="Visitors" value={formatCount(stats.unique_visitors_ever)} />
+          <KpiCard size="sm" label="Active today" value={formatCount(stats.active_users_today)} />
+          <KpiCard size="sm" label="Hours together" value={stats.total_hours.toFixed(0)} />
         </div>
       )}
 
@@ -56,11 +50,11 @@ export default async function MembersPage() {
             <Card
               key={m.id}
               id={`member-${m.id}`}
-              className="flex scroll-mt-20 items-center gap-4 !p-4"
+              className="flex-row items-center gap-4 scroll-mt-20 p-4"
             >
-              <Avatar src={m.profile_photo} name={m.username} size={44} />
+              <Avatar src={m.profile_photo || undefined} name={m.username} size="lg" />
               <div className="min-w-0">
-                <p className="truncate font-medium">{m.username}</p>
+                <p className="truncate text-base font-medium">{m.username}</p>
                 <p className="truncate text-sm text-muted">
                   {m.bio || `Joined ${formatDate(m.created_at)}`}
                 </p>
@@ -69,7 +63,7 @@ export default async function MembersPage() {
           ))}
         </div>
       ) : (
-        <EmptyState>No members yet.</EmptyState>
+        <EmptyState title="No members yet" />
       )}
     </div>
   );

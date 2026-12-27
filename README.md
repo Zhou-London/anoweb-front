@@ -2,11 +2,12 @@
 
 <img src="https://capsule-render.vercel.app/api?type=waving&height=200&color=0:0F172A,50:6366F1,100:22D3EE&text=anoweb-front&fontSize=62&fontColor=FFFFFF&fontAlignY=36&desc=Next.js%2016%20SSR%20frontend%20for%20zhouzhouzhang.co.uk&descSize=16&descAlignY=56&animation=fadeIn&section=header" alt="anoweb-front" />
 
-![Release](https://img.shields.io/badge/release-v1.4-22C55E?style=for-the-badge)
+![Release](https://img.shields.io/badge/release-v2.0-22C55E?style=for-the-badge)
 ![Next.js](https://img.shields.io/badge/Next.js-16.2-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React-19.2-61DAFB?style=for-the-badge&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![NQUI](https://img.shields.io/badge/UI-%40nowquant%2Fnqui-6366F1?style=for-the-badge)
 ![Docker](https://img.shields.io/badge/Docker-standalone-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Site](https://img.shields.io/badge/live-zhouzhouzhang.co.uk-6366F1?style=for-the-badge&logo=googlechrome&logoColor=white)
 
@@ -18,6 +19,26 @@ Next.js SSR frontend for the anoweb personal site + community forum. Pairs
 with the Go/Gin backend in the `anoweb` repo.
 
 ## Release notes
+
+### v2.0 — 2026-11-01
+
+<div align="center">
+
+![UI](https://img.shields.io/badge/UI-%40nowquant%2Fnqui%200.4-6366F1?style=flat-square)
+![Theme](https://img.shields.io/badge/theme-light%20%2F%20dark%20toggle-06B6D4?style=flat-square)
+![Nav](https://img.shields.io/badge/mobile-bottom%20nav-EC4899?style=flat-square)
+![Editor](https://img.shields.io/badge/comments-Composer-22C55E?style=flat-square)
+
+</div>
+
+- **Rebuilt on `@nowquant/nqui`.** The hand-written primitives (`ui.tsx`, `form.tsx`, `.prose-md`, chips, pager, mobile drawer) are gone; every control is a library component — `Navbar`, `BottomNav`, `Card`/`CardRow`, `Chip`, `Avatar`, `KpiCard`/`Stat`, `Accordion`, `Tabs`, `Pagination`, `Breadcrumbs`, `TextField`/`TextArea`/`Select`/`DatePicker`/`NumberField`/`Checkbox`, `UploadButton`, `Modal`/`Dialog`, `Alert`, `EmptyState`, `Skeleton`, `Table`, `Sidebar`. Tokens come from `@nowquant/nqui/theme.css` with the primary set to the site's blue.
+- **Dark mode** is now a toggle in the navbar (`useTheme`), applied before first paint, and follows the OS until chosen.
+- **Phone navigation** is a `BottomNav`; the navbar keeps the section links from `md` up.
+- **Bodies render through `MarkdownViewer`** (heading anchors, language tags, copy buttons) with KaTeX and highlight.js plugged in; cards and comments use the compact `Markdown`.
+- **Comments use `Composer`** (Markdown in and out, Enter to send). Long-form posts keep a text-area editor with Write/Preview tabs and image upload, since the composer has no image node.
+- **Forum filters and sorting are link tabs**, the pager is the library `Pagination` driving client navigation, and the list shows a spinner while a query change is in flight.
+- **Feedback is toasts**; deletes confirm in a dialog; the cookie notice and the guest invite are persistent toasts.
+- **Admin** is a console: `Sidebar` (a drawer on phones) + breadcrumb, `KpiCard` overview with `Table`s, and one `ManagerForm`/`ManagerList` pair per content type.
 
 ### v1.5 — 2026-09-01
 
@@ -96,6 +117,7 @@ Baseline release. See `git log ccffc0d` for the full history.
 
 - Next.js 16 (App Router, React Server Components, standalone output)
 - React 19, TypeScript, Tailwind CSS v4
+- [`@nowquant/nqui`](https://github.com/Zhou-London/nqui) components (React Aria), with its `markdown` and `editor` entries
 - No client-side data library — server components fetch the backend directly
   and forward the `session_token` cookie for auth-aware SSR
 

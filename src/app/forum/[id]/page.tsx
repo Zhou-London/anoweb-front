@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Breadcrumb, Breadcrumbs, Chip, Link } from "@nowquant/nqui";
 import { getCurrentUser, tryGet } from "@/lib/api/server";
 import type { Comment, Post, Project } from "@/lib/api/types";
 import Content from "@/components/Content";
@@ -8,7 +8,6 @@ import MarkSeen from "@/components/MarkSeen";
 import ThreadActions from "@/components/forum/ThreadActions";
 import AuthorAvatar from "@/components/forum/AuthorAvatar";
 import Comments from "@/components/forum/Comments";
-import { Badge } from "@/components/ui";
 import { contentSnippet, formatDate } from "@/lib/format";
 import { SITE_URL } from "@/lib/site";
 
@@ -114,20 +113,25 @@ export default async function ThreadPage({
         }}
       />
       <MarkSeen kind="forum" at={post.updated_at} />
-      <div className="pt-4">
-        <Link href={back.href} className="text-sm text-accent hover:underline">
-          ← {back.label}
-        </Link>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">{post.name}</h1>
-        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-muted">
-          <AuthorAvatar name={post.author_name} photo={post.author_photo} size={28} />
-          {post.author_name && <span>{post.author_name}</span>}
+      <div className="space-y-4 pt-4">
+        <Breadcrumbs>
+          <Breadcrumb href={back.href}>{back.label}</Breadcrumb>
+          <Breadcrumb>{post.name}</Breadcrumb>
+        </Breadcrumbs>
+        <h1 className="text-3xl font-semibold tracking-tight">{post.name}</h1>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <AuthorAvatar name={post.author_name} photo={post.author_photo} size="sm" />
+          {post.author_name && <span className="font-medium text-foreground">{post.author_name}</span>}
           {project ? (
             <Link href={`/projects/${project.id}`}>
-              <Badge>{project.name}</Badge>
+              <Chip color="primary" size="sm">
+                {project.name}
+              </Chip>
             </Link>
           ) : (
-            <Badge tone="success">General</Badge>
+            <Chip color="success" size="sm">
+              General
+            </Chip>
           )}
           <span>
             {formatDate(post.created_at)}
@@ -140,7 +144,7 @@ export default async function ThreadPage({
         <Content format={post.format}>{post.content_md}</Content>
       </div>
       {canModify && (
-        <div className="mt-10 border-t border-border pt-6">
+        <div className="mt-8">
           <ThreadActions postId={post.id} />
         </div>
       )}
